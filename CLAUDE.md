@@ -53,7 +53,7 @@ Reply in the language the teacher writes in (usually Turkish).
   sound works) and approved by the teacher. Automatic quality did not step up on the tablet, so Oyun Aşaması 2 lowered the step-up limit to 50.
 - Oyun Aşaması 2 (visual samples; plan approved): looks A "Derin kırmızı", B "Sinematik" (darker, glowing capillaries, film grain),
   C "Canlı doku" (brighter, wet wall); Menti 1 (capsule, improved) and Menti 2 (diver). Chosen on the title screen or in the pause window,
-  or by address `?gorunum=a|b|c&menti=1|2`; nothing saved. Built and tested, backup tag `backup/before-oyun-2` (local only).
+  or by address `?gorunum=a|b|c&menti=1|2`; nothing saved. Built and tested, backup tag `backup/before-oyun-2` (local only), PR #2 opened at the teacher's request ("Aç").
   Next: the teacher tries the samples on the tablet and chooses one look and one Menti; in Oyun Aşaması 3 the choice becomes the only look
   and the picker is removed.
 - Roadmap: 2 visual samples (2–3 looks + 3D Menti samples), 3 missions İlk Damla and Dört Oda, 4 remaining missions + Menti Arşivi + XP +
