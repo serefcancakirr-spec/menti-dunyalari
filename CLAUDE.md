@@ -44,6 +44,6 @@ Reply in the language the teacher writes in (usually Turkish).
 
 ## Where we are
 - Oyun Aşaması 1 (technical trial: vessel, Menti capsule, touch controls, smoothness meter): built and tested,
-  backup tag `backup/before-oyun-1`. Next: the teacher measures smoothness on the school tablet, then Oyun Aşaması 2 (visual samples).
+  backup tag `backup/before-oyun-1` (local only), PR #1 opened at the teacher's request ("Aç"). Next: the teacher measures smoothness on the school tablet, then Oyun Aşaması 2 (visual samples).
 - Roadmap: 2 visual samples (2–3 looks + 3D Menti samples), 3 missions İlk Damla and Dört Oda, 4 remaining missions + Menti Arşivi + XP +
   saving (separate approval), 5 student play test, 6 second world (suggested: Physics – bridges). Biology target: BİY.11.2.6, BİY.11.2.7.
