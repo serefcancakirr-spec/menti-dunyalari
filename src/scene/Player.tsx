@@ -8,14 +8,27 @@ import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Group, Matrix4, PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
 import { beatPhase, capsuleSpeed, crossed, DUB_AT, LUB_AT, pulse } from '../game/flow';
+import { cameraPlace } from '../game/avoid';
 import { boosting, runtime, steering } from '../game/runtime';
 import { clampOffset, frameAt, makeFrame, type Vessel } from '../game/vessel';
+import type { Look, MentiForm } from '../game/looks';
 import { MentiCapsule } from './MentiCapsule';
+import { MentiDiver } from './MentiDiver';
 
 const STEER_SPEED = 3.4;
 const INTRO_SECONDS = 2.8;
 
-export function Player({ vessel, onBeat }: { vessel: Vessel; onBeat?: (strength: number) => void }) {
+export function Player({
+  vessel,
+  look,
+  menti,
+  onBeat,
+}: {
+  vessel: Vessel;
+  look: Look;
+  menti: MentiForm;
+  onBeat?: (strength: number) => void;
+}) {
   const capsule = useRef<Group>(null);
   const headLight = useRef<PointLight>(null);
   const aheadLight = useRef<PointLight>(null);
@@ -83,29 +96,25 @@ export function Player({ vessel, onBeat }: { vessel: Vessel; onBeat?: (strength:
     const p = pulse(runtime.phase);
     if (headLight.current) {
       headLight.current.position.copy(tmp.pos).addScaledVector(frame.forward, 2.4).addScaledVector(frame.up, 0.5);
-      headLight.current.intensity = 6 + 3 * p;
+      headLight.current.intensity = look.lights.head * (1 + 0.5 * p);
     }
     if (aheadLight.current) {
       frameAt(vessel, runtime.distance + 9, ahead);
       aheadLight.current.position.copy(ahead.point);
-      aheadLight.current.intensity = 14 + 12 * p;
+      aheadLight.current.intensity = look.lights.ahead + look.lights.aheadPulse * p;
     }
 
-    // camera: behind and a little above, following part of the sideways movement
-    tmp.want
-      .copy(frame.point)
-      .addScaledVector(frame.right, runtime.offsetX * 0.55)
-      .addScaledVector(frame.up, runtime.offsetY * 0.55 + 0.95)
-      .addScaledVector(frame.forward, -3.6);
-    tmp.look.copy(tmp.pos).addScaledVector(frame.forward, 4).addScaledVector(frame.up, 0.35);
+    // camera: behind and a little above (at the start in front of Menti, then swinging around the capsule);
+    // its place is shared so the cells keep away from it (avoid.ts)
     const intro = Math.min(1, runtime.time / INTRO_SECONDS);
+    const cam = cameraPlace(runtime.offsetX, runtime.offsetY, intro);
+    runtime.camAlong = cam.along;
+    runtime.camX = cam.x;
+    runtime.camY = cam.y;
+    tmp.want.copy(frame.point).addScaledVector(frame.right, cam.x).addScaledVector(frame.up, cam.y).addScaledVector(frame.forward, cam.along);
+    tmp.look.copy(tmp.pos).addScaledVector(frame.forward, 4).addScaledVector(frame.up, 0.35);
     if (intro < 1) {
       const e = intro * intro * (3 - 2 * intro);
-      tmp.front.copy(tmp.pos).addScaledVector(frame.forward, 2.3).addScaledVector(frame.up, 0.15).addScaledVector(frame.right, 0.5);
-      tmp.want.lerpVectors(tmp.front, tmp.want, e);
-      // swing around the capsule (to the side and over it), never through it
-      const arc = Math.sin(Math.PI * e);
-      tmp.want.addScaledVector(frame.right, 1.7 * arc).addScaledVector(frame.up, 0.9 * arc);
       tmp.front.copy(tmp.pos).addScaledVector(frame.up, 0.05);
       tmp.look.lerpVectors(tmp.front, tmp.look, e);
     }
@@ -131,11 +140,11 @@ export function Player({ vessel, onBeat }: { vessel: Vessel; onBeat?: (strength:
   return (
     <>
       <group ref={capsule}>
-        <MentiCapsule />
+        {menti === 'diver' ? <MentiDiver /> : <MentiCapsule />}
       </group>
       <pointLight ref={headLight} color="#ffd8c8" intensity={6} distance={0} decay={2} />
       <pointLight ref={aheadLight} color="#ff6b5c" intensity={14} distance={0} decay={2} />
-      <pointLight ref={fillLight} color="#9fd8e6" intensity={2.4} distance={7} decay={2} />
+      <pointLight ref={fillLight} color="#9fd8e6" intensity={look.lights.fill} distance={7} decay={2} />
     </>
   );
 }

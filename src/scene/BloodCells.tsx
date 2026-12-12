@@ -25,11 +25,14 @@ import { flowSpeed } from '../game/flow';
 import { seeded } from '../game/random';
 import { runtime } from '../game/runtime';
 import { makeFrame, pointAt, VESSEL_RADIUS, type Vessel } from '../game/vessel';
-import { pushAside } from '../game/avoid';
+import { keepFromCamera, pushAside } from '../game/avoid';
+import type { Look } from '../game/looks';
 
 const BEHIND = 14;
 const AHEAD = 70;
 const SPAN = BEHIND + AHEAD;
+/** Points between the camera (0) and the capsule (1) that are kept clear. */
+const SIGHT = [0.35, 0.68];
 
 /** Biconcave disc profile (Evans–Fung shape), turned around its axis. */
 function redCellGeometry(): LatheGeometry {
@@ -110,7 +113,13 @@ function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<Inst
       const rel = c.s - runtime.distance;
       if (rel < -BEHIND) c.s += SPAN;
       else if (rel > AHEAD) c.s -= SPAN;
-      const side = pushAside(Math.cos(c.angle) * c.radius, Math.sin(c.angle) * c.radius, c.s - runtime.distance, runtime.offsetX, runtime.offsetY);
+      const rel2 = c.s - runtime.distance;
+      const near = pushAside(Math.cos(c.angle) * c.radius, Math.sin(c.angle) * c.radius, rel2, runtime.offsetX, runtime.offsetY);
+      // keep the camera and its view of Menti clear: the camera itself and two points on the way to the capsule
+      let side = keepFromCamera(near.x, near.y, rel2 - runtime.camAlong, runtime.camX, runtime.camY);
+      for (const k of SIGHT) {
+        side = keepFromCamera(side.x, side.y, rel2 - runtime.camAlong * (1 - k), runtime.camX + (runtime.offsetX - runtime.camX) * k, runtime.camY + (runtime.offsetY - runtime.camY) * k);
+      }
       pointAt(vessel, c.s, side.x, side.y, frame, pos);
       q.setFromAxisAngle(c.axis, c.turn);
       m.compose(pos, q, one);
@@ -120,7 +129,7 @@ function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<Inst
   });
 }
 
-export function RedCells({ vessel, count }: { vessel: Vessel; count: number }) {
+export function RedCells({ vessel, count, look }: { vessel: Vessel; count: number; look: Look }) {
   const geometry = useMemo(redCellGeometry, []);
   const cells = useMemo(() => makeCells(count, 11, (r) => VESSEL_RADIUS * 0.86 * Math.sqrt(r()), [0.78, 1.0]), [count]);
   const mesh = useRef<InstancedMesh>(null);
@@ -129,16 +138,17 @@ export function RedCells({ vessel, count }: { vessel: Vessel; count: number }) {
     const c = new Color();
     const arr = new Float32Array(count * 3);
     for (let i = 0; i < count; i++) {
-      c.setHSL(0.985 + rand() * 0.02, 0.8, 0.2 + rand() * 0.07);
+      const [lo, hi] = look.redCells.lightness;
+      c.setHSL(0.985 + rand() * 0.02, 0.8, lo + rand() * (hi - lo));
       c.toArray(arr, i * 3);
     }
     return arr;
-  }, [count]);
+  }, [count, look]);
   useCellMotion(vessel, cells, mesh);
   return (
     <instancedMesh ref={mesh} args={[geometry, undefined, count]} frustumCulled={false}>
-      <meshStandardMaterial color="#ffffff" roughness={0.5} metalness={0} emissive="#2a0205" emissiveIntensity={0.6} />
-      <instancedBufferAttribute attach="instanceColor" args={[colours, 3]} />
+      <meshStandardMaterial color="#ffffff" roughness={look.redCells.roughness} metalness={0} emissive="#2a0205" emissiveIntensity={look.redCells.glow} />
+      <instancedBufferAttribute key={look.id} attach="instanceColor" args={[colours, 3]} />
     </instancedMesh>
   );
 }

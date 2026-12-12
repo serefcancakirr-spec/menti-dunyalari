@@ -24,6 +24,8 @@ cp "$ROOT/dist/index.html" "$ROOT/dist/404.html"
 sleep 1
 node "$T/browser/oyun1-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun1-test.log" 2>&1
 echo "oyun1-test: $(grep -c '^PASS' "$OUT/oyun1-test.log") pass, $(grep -c '^FAIL' "$OUT/oyun1-test.log") fail"
+node "$T/browser/oyun2-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun2-test.log" 2>&1
+echo "oyun2-test: $(grep -c '^PASS' "$OUT/oyun2-test.log") pass, $(grep -c '^FAIL' "$OUT/oyun2-test.log") fail"
 { kill "$SERVER"; wait "$SERVER"; } 2>/dev/null
 
 echo "== 4. website test: built like the GitHub Pages workflow (/menti-dunyalari/)"
