@@ -10,14 +10,15 @@ import { seeded } from '../game/random';
 const W = 512;
 const H = 256;
 
-export function makeWallTexture(): CanvasTexture {
+/** base = background colour, capillary = "r, g, b" of the thin vessels (from the chosen look). */
+export function makeWallTexture(base = '#4a0a12', capillary = '255, 120, 125'): CanvasTexture {
   const canvas = document.createElement('canvas');
   canvas.width = W;
   canvas.height = H;
   const g = canvas.getContext('2d')!;
   const rand = seeded(20261212);
 
-  g.fillStyle = '#4a0a12';
+  g.fillStyle = base;
   g.fillRect(0, 0, W, H);
 
   const wrapped = (draw: (ox: number, oy: number) => void) => {
@@ -75,7 +76,7 @@ export function makeWallTexture(): CanvasTexture {
       path.push([cx, cy]);
       if (depth < 3 && rand() < 0.09) branch(cx, cy, a + (rand() < 0.5 ? 0.9 : -0.9), len * 0.55, width * 0.6, depth + 1);
     }
-    g.strokeStyle = `rgba(255, 120, 125, ${0.22 + 0.1 * (3 - depth)})`;
+    g.strokeStyle = `rgba(${capillary}, ${0.22 + 0.1 * (3 - depth)})`;
     g.lineWidth = width;
     g.lineCap = 'round';
     wrapped((ox, oy) => {

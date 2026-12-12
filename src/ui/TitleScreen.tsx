@@ -1,6 +1,22 @@
+import type { LookId, MentiForm } from '../game/looks';
 import { MentiArt } from '../menti/menti-art';
+import { SamplePicker } from './SamplePicker';
 
-export function TitleScreen({ onStart, webgl }: { onStart: () => void; webgl: boolean }) {
+export function TitleScreen({
+  onStart,
+  webgl,
+  look,
+  menti,
+  onLook,
+  onMenti,
+}: {
+  onStart: () => void;
+  webgl: boolean;
+  look: LookId;
+  menti: MentiForm;
+  onLook: (l: LookId) => void;
+  onMenti: (m: MentiForm) => void;
+}) {
   return (
     <main className="title" data-testid="title-screen">
       <div className="title-glow" aria-hidden="true" />
@@ -11,7 +27,8 @@ export function TitleScreen({ onStart, webgl }: { onStart: () => void; webgl: bo
         <div className="title-text">
           <p className="title-kicker">Biyoloji · Mikro Dünya</p>
           <h1>Menti Dünyaları</h1>
-          <p className="title-lead">Menti küçüldü ve mikro kapsülüyle bir kan damarının içine girdi.</p>
+          <p className="title-lead">Menti küçüldü ve bir kan damarının içine girdi.</p>
+          {webgl && <SamplePicker look={look} menti={menti} onLook={onLook} onMenti={onMenti} />}
           {webgl ? (
             <button type="button" className="start" data-testid="button-start" onClick={onStart}>
               Başla
@@ -23,7 +40,8 @@ export function TitleScreen({ onStart, webgl }: { onStart: () => void; webgl: bo
           )}
           <div className="title-help">
             <p>
-              <strong>Oyun Aşaması 1 · Teknik deneme.</strong> Henüz görev yok: damarın içinde serbestçe dolaş.
+              <strong>Oyun Aşaması 2 · Görsel örnekler.</strong> Henüz görev yok: bir görünüm ve bir Menti seç, damarda
+              dolaş. Oyun sırasında Duraklat'a basıp örneği değiştirebilirsin.
             </p>
             <ul>
               <li>Soldaki kolla yön ver, sağdaki düğmeyi basılı tutarak hızlan.</li>

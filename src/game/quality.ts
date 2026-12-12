@@ -1,7 +1,8 @@
 /**
  * Picture quality levels and the automatic choice (pure, tested in tests/model/quality.test.ts).
  * The game starts at "medium". If the device draws fewer than 28 pictures (frames) a second for
- * 4 seconds, it steps down one level. A fast device (57+ for 6 seconds at medium) steps up once.
+ * 4 seconds, it steps down one level. A fast device (50+ for 6 seconds at medium) steps up once
+ * (Oyun Aşaması 2: was 57; the teacher's tablet ran smoothly at high but never stepped up).
  * When the student picks a level by hand, the automatic choice stops.
  */
 
@@ -24,11 +25,11 @@ export interface QualitySettings {
 export const QUALITY_SETTINGS: Record<Quality, QualitySettings> = {
   low: { dpr: 1, redCells: 220, whiteCells: 3, specks: 350, bloom: false, antialias: false, tubeSegments: 360, radialSegments: 18 },
   medium: { dpr: 1.5, redCells: 480, whiteCells: 6, specks: 900, bloom: true, antialias: false, tubeSegments: 600, radialSegments: 28 },
-  high: { dpr: 2, redCells: 850, whiteCells: 10, specks: 1600, bloom: true, antialias: true, tubeSegments: 900, radialSegments: 40 },
+  high: { dpr: 2, redCells: 1000, whiteCells: 12, specks: 2000, bloom: true, antialias: true, tubeSegments: 900, radialSegments: 40 },
 };
 
 export const SLOW_FPS = 28;
-export const FAST_FPS = 57;
+export const FAST_FPS = 50;
 export const SLOW_SECONDS = 4;
 export const FAST_SECONDS = 6;
 

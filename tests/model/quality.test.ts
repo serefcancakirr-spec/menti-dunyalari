@@ -25,6 +25,9 @@ test('a slow device steps down after 4 seconds, never below low', () => {
 test('a fast device steps up from medium to high once, and not after stepping down', () => {
   assert.equal(run(startState(), 60, 5.5).quality, 'medium');
   assert.equal(run(startState(), 60, 6).quality, 'high');
+  // a tablet at about 52 frames a second at medium also steps up (Oyun Aşaması 2)
+  assert.equal(run(startState(), 52, 6).quality, 'high');
+  assert.equal(run(startState(), 45, 30).quality, 'medium');
   const down = run(startState('high'), 20, 4);
   assert.equal(down.quality, 'medium');
   assert.equal(run(down, 60, 30).quality, 'medium');

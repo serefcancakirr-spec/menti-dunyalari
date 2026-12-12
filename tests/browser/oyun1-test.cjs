@@ -46,7 +46,8 @@ async function averageSpeed(page, seconds) {
   await page.goto(URL);
   await page.waitForSelector('[data-testid=title-screen]');
   check('title screen: name, subject and Menti', (await page.textContent('h1')) === 'Menti Dünyaları' && (await page.locator('.title-kicker').textContent()).includes('Biyoloji') && (await page.locator('[data-menti-pose=wave]').count()) === 1);
-  check('title screen says this is Oyun Aşaması 1 with no missions yet', (await page.textContent('.title-help')).includes('Oyun Aşaması 1') && (await page.textContent('.title-help')).includes('Henüz görev yok'));
+  // (Oyun Aşaması 2 changed the stage number in this text)
+  check('title screen names the game stage and says there are no missions yet', /Oyun Aşaması \d/.test(await page.textContent('.title-help')) && (await page.textContent('.title-help')).includes('Henüz görev yok'));
   check('page language is Turkish', (await page.getAttribute('html', 'lang')) === 'tr');
   check('no sound before the first tap', (await page.evaluate(() => window.__audioMade)) === 0);
   check('nothing is saved in the browser', (await page.evaluate(() => localStorage.length + sessionStorage.length)) === 0);

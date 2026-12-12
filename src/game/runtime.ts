@@ -26,12 +26,16 @@ export const runtime = {
   speed: 0,
   atWall: false,
   phase: 0,
+  /** The camera's place in vessel terms (ahead of the capsule, across the tube), see avoid.ts cameraPlace. */
+  camAlong: -3.6,
+  camX: 0,
+  camY: 0.95,
 };
 
 export const meter = new FpsMeter(10);
 
 export function resetRuntime(): void {
-  Object.assign(runtime, { started: false, paused: false, time: 0, distance: 0, offsetX: 0, offsetY: 0, speed: 0, atWall: false, phase: 0 });
+  Object.assign(runtime, { started: false, paused: false, time: 0, distance: 0, offsetX: 0, offsetY: 0, speed: 0, atWall: false, phase: 0, camAlong: 2.3, camX: 0.5, camY: 0.15 });
   Object.assign(input, { stickX: 0, stickY: 0, keyX: 0, keyY: 0, boostTouch: false, boostKey: false });
   meter.reset();
 }

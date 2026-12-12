@@ -77,11 +77,28 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .title-help { text-align: left; }
 }
 
+/* ---------- visual samples (Oyun Aşaması 2) ---------- */
+.samples { display: grid; gap: 14px; margin: 0 0 22px; text-align: left; }
+.samples-label { font-weight: 700; margin-bottom: 6px; }
+.samples-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+.samples-buttons button {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 9px 14px; border-radius: 12px; border: 1px solid var(--line);
+  background: rgba(0, 0, 0, 0.28); font-weight: 650;
+}
+.samples-buttons button.is-on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.samples-buttons button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.swatch { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.45); flex: none; }
+.samples-note { margin: 6px 0 0; font-size: 0.9rem; color: var(--muted); }
+.samples.is-compact { gap: 10px; margin: 0 0 6px; }
+.samples.is-compact .samples-buttons button { padding: 8px 10px; font-size: 0.92rem; }
+@media (max-width: 720px) { .samples-buttons { justify-content: center; } .samples { text-align: center; } }
+
 /* ---------- game screen ---------- */
 .play { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--deep); }
 .play canvas { display: block; }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 1.1rem; }
-.vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 95% at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(8, 0, 3, 0.72) 100%); }
+.vignette { --vignette: 0.72; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 95% at 50% 50%, rgba(0, 0, 0, 0) 55%, rgb(8 0 3 / var(--vignette)) 100%); }
 
 .hud { position: absolute; inset: 0; pointer-events: none; }
 .hud > * { pointer-events: auto; }
@@ -133,8 +150,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 }
 .boost.is-on { background: var(--warm); color: #2a0408; border-color: var(--warm); box-shadow: 0 0 26px rgba(255, 138, 120, 0.55); }
 
-.pause { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(10, 0, 4, 0.66); }
-.pause-box { display: grid; gap: 12px; min-width: 260px; padding: 24px; border-radius: 18px; background: #24070f; border: 1px solid var(--line); text-align: center; }
+.pause { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; background: rgba(10, 0, 4, 0.66); touch-action: pan-y; }
+.pause-box { display: grid; gap: 12px; min-width: 260px; max-width: 560px; max-height: 100%; overflow-y: auto; padding: 24px; border-radius: 18px; background: #24070f; border: 1px solid var(--line); text-align: center; }
 .pause-box h2 { margin: 0 0 6px; }
 .secondary { padding: 12px 20px; border-radius: 12px; border: 1px solid var(--line); background: transparent; font-weight: 700; }
 
