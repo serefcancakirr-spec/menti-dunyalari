@@ -1,2 +1,21 @@
-# menti-dunyalari
-Menti Dünyaları: derslerin oyun dünyalarına dönüştüğü tarayıcı oyunu (AI Kulübü)
+# Menti Dünyaları
+
+Derslerin oyun dünyalarına dönüştüğü bir tarayıcı oyunu. Oyuncu Menti'yi yönetir; bilgi soru olarak değil, görev olarak gelir.
+AI Kulübü projesi.
+
+**Adres:** https://serefcancakirr-spec.github.io/menti-dunyalari/
+
+**Şu an:** Oyun Aşaması 1 · Teknik deneme (Biyoloji – Mikro Dünya). Menti mikro kapsülüyle bir atardamarın içinde ilerler.
+Henüz görev yok; amaç, oyunun okul tabletlerinde ne kadar akıcı çalıştığını ölçmek.
+
+## Kontroller
+- Dokunmatik: sol alttaki kolla yön ver, sağ alttaki "Hızlan" düğmesini basılı tut.
+- Klavye: ok tuşları veya W A S D; hızlanmak için boşluk; duraklatmak için Esc.
+
+## Geliştirme
+```
+pnpm install
+pnpm run dev
+bash tests/run-tests.sh
+```
+Hiçbir şey kaydedilmez ve başka sitelere hiçbir şey gönderilmez.

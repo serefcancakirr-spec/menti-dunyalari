@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Runs every Menti Dünyaları test. Usage (from the repository root): bash tests/run-tests.sh
+# Needs: pnpm install, Node 22, Playwright with Chromium (require('playwright') must work).
+set -u
+ROOT="$(cd "$(dirname "$0")/.." && pwd)"
+T="$ROOT/tests"; OUT="$T/out"; PORT="${PORT:-4190}"
+mkdir -p "$OUT"
+cd "$ROOT"
+
+echo "== 1. typecheck and build"
+pnpm run typecheck || exit 1
+BASE_PATH=/ pnpm run build > "$OUT/build.log" 2>&1 || { cat "$OUT/build.log"; exit 1; }
+
+echo "== 2. logic tests"
+for f in "$T"/model/*.test.ts; do
+  node_modules/.bin/esbuild "$f" --bundle --platform=node --format=cjs --outfile="$OUT/$(basename "$f" .ts).cjs" --log-level=error
+done
+(cd "$OUT" && node --test ./*.test.cjs 2>&1 | grep -E '^not ok|^# (tests|pass|fail)')
+
+echo "== 3. browser tests (game served on port $PORT)"
+node "$T/browser/pages-server.cjs" "$ROOT/dist" "$PORT" / > "$OUT/serve.log" 2>&1 &
+SERVER=$!
+cp "$ROOT/dist/index.html" "$ROOT/dist/404.html"
+sleep 1
+node "$T/browser/oyun1-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun1-test.log" 2>&1
+echo "oyun1-test: $(grep -c '^PASS' "$OUT/oyun1-test.log") pass, $(grep -c '^FAIL' "$OUT/oyun1-test.log") fail"
+{ kill "$SERVER"; wait "$SERVER"; } 2>/dev/null
+
+echo "== 4. website test: built like the GitHub Pages workflow (/menti-dunyalari/)"
+BASE_PATH=/menti-dunyalari/ pnpm run build --outDir "$OUT/pages" --emptyOutDir > "$OUT/pages-build.log" 2>&1 || { cat "$OUT/pages-build.log"; exit 1; }
+cp "$OUT/pages/index.html" "$OUT/pages/404.html"
+node "$T/browser/pages-server.cjs" "$OUT/pages" "$((PORT + 10))" /menti-dunyalari/ > "$OUT/pages-server.log" 2>&1 &
+SERVER=$!
+sleep 1
+node "$T/browser/pages-test.cjs" "http://127.0.0.1:$((PORT + 10))/menti-dunyalari/" > "$OUT/pages-test.log" 2>&1
+echo "pages-test: $(grep -c '^PASS' "$OUT/pages-test.log") pass, $(grep -c '^FAIL' "$OUT/pages-test.log") fail"
+{ kill "$SERVER"; wait "$SERVER"; } 2>/dev/null
+grep -h '^FAIL' "$OUT"/*-test.log
+exit 0
