@@ -1,0 +1,73 @@
+# Publishes Menti Dünyaları on GitHub Pages every time the main branch changes (or by hand from the Actions tab).
+# Address: https://serefcancakirr-spec.github.io/menti-dunyalari/
+# Needs (once, by the repository owner): the repository is public, and Settings → Pages → Source = "GitHub Actions".
+name: Deploy game to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.28.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # Tells us where the site lives: "/menti-dunyalari" on the github.io address.
+      - id: pages
+        uses: actions/configure-pages@v5
+
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Logic tests
+        run: |
+          mkdir -p tests/out
+          for f in tests/model/*.test.ts; do
+            node_modules/.bin/esbuild "$f" --bundle --platform=node --format=cjs --outfile="tests/out/$(basename "$f" .ts).cjs" --log-level=error
+          done
+          cd tests/out && node --test ./*.test.cjs
+
+      - name: Build
+        env:
+          BASE_PATH: ${{ steps.pages.outputs.base_path }}/
+        run: |
+          echo "Building for BASE_PATH=$BASE_PATH"
+          pnpm run build
+          cp dist/index.html dist/404.html
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
