@@ -1,20 +1,30 @@
 /**
  * "Menti Dünyaları" start screen (Oyun Aşaması 3): choose a grade, then a subject's world.
- * Worlds that are not built yet say "Yakında" and cannot be tapped. Nothing is saved: the chosen
- * grade lives in the address (?sinif=11), so the browser's back button returns to it.
+ * Worlds that are not built yet say "Yakında" and cannot be tapped. The chosen grade is not saved: it lives
+ * in the address (?sinif=11), so the browser's back button returns to it. Open worlds show how many of
+ * their missions are finished (read from the saved progress, Oyun Aşaması 4).
  */
 
+import { MISSIONS } from '../game/mission';
+import { missionKey, type Progress } from '../game/progress';
 import { GAME_TYPES, GRADES, worldsOf, canEnter, type Grade, type World } from '../game/worlds';
 import { MentiArt } from '../menti/menti-art';
 
-function WorldCard({ world, onOpen }: { world: World; onOpen: (w: World) => void }) {
+function statusOf(world: World, progress: Progress): string {
+  if (world.status === 'soon') return 'Yakında';
+  const ms = MISSIONS.filter((m) => m.world === world.id);
+  const done = ms.filter((m) => progress.missions[missionKey(m.world, m.id)]).length;
+  return `${ms.length} görev · ${done} tamamlandı`;
+}
+
+function WorldCard({ world, onOpen, progress }: { world: World; onOpen: (w: World) => void; progress: Progress }) {
   const type = GAME_TYPES[world.type];
   const inner = (
     <>
       <span className={`world-type type-${world.type}`}>{type.name}</span>
       <span className="world-subject">{world.subjectName}</span>
       {world.topic && <span className="world-topic">{world.topic}</span>}
-      <span className="world-status">{world.status === 'trial' ? 'Deneme · henüz görev yok' : 'Yakında'}</span>
+      <span className="world-status">{statusOf(world, progress)}</span>
     </>
   );
   if (canEnter(world)) {
@@ -35,7 +45,7 @@ function WorldCard({ world, onOpen }: { world: World; onOpen: (w: World) => void
   );
 }
 
-export function Hub({ grade, onGrade, onOpen }: { grade: Grade | null; onGrade: (g: Grade) => void; onOpen: (w: World) => void }) {
+export function Hub({ grade, onGrade, onOpen, progress }: { grade: Grade | null; onGrade: (g: Grade) => void; onOpen: (w: World) => void; progress: Progress }) {
   return (
     <main className="hub" data-testid="hub-screen">
       <header className="hub-head">
@@ -75,7 +85,7 @@ export function Hub({ grade, onGrade, onOpen }: { grade: Grade | null; onGrade: 
           </h2>
           <ul className="worlds" data-testid="worlds">
             {worldsOf(grade).map((w) => (
-              <WorldCard key={w.id} world={w} onOpen={onOpen} />
+              <WorldCard key={w.id} world={w} onOpen={onOpen} progress={progress} />
             ))}
           </ul>
         </section>
@@ -86,7 +96,7 @@ export function Hub({ grade, onGrade, onOpen }: { grade: Grade | null; onGrade: 
       )}
 
       <p className="hub-note" data-testid="hub-note">
-        <strong>Oyun Aşaması 3.</strong> Şimdilik yalnızca 11. sınıf Biyoloji dünyası açık. Diğer dünyalar sırayla eklenecek.
+        <strong>Oyun Aşaması 4.</strong> Şimdilik yalnızca 11. sınıf Biyoloji dünyası açık; ilk görevi "İlk Damla". Diğer dünyalar sırayla eklenecek.
       </p>
     </main>
   );

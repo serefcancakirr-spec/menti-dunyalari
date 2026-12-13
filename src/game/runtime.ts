@@ -5,6 +5,7 @@
  */
 
 import { FpsMeter } from './fps';
+import type { TargetKind } from './mission';
 
 export const input = {
   stickX: 0,
@@ -13,6 +14,9 @@ export const input = {
   keyY: 0,
   boostTouch: false,
   boostKey: false,
+  /** "Tara" held (finger or E key). */
+  scanTouch: false,
+  scanKey: false,
 };
 
 export const runtime = {
@@ -30,13 +34,21 @@ export const runtime = {
   camAlong: -3.6,
   camX: 0,
   camY: 0.95,
+  /** Oyun Aşaması 4: what the current mission step wants scanned (set by the app), null = nothing. */
+  want: null as TargetKind | null,
+  /** Scan progress 0–1 and whether a target is close enough to scan. */
+  scan: 0,
+  scanReady: false,
+  /** The marked target: its place in the 3D world and in vessel terms (along/x/y relative to the capsule). */
+  target: { active: false, kind: null as TargetKind | null, index: -1, x: 0, y: 0, z: 0, along: 0, dx: 0, dy: 0, dist: 0 },
 };
 
 export const meter = new FpsMeter(10);
 
 export function resetRuntime(): void {
-  Object.assign(runtime, { started: false, paused: false, time: 0, distance: 0, offsetX: 0, offsetY: 0, speed: 0, atWall: false, phase: 0, camAlong: 2.3, camX: 0.5, camY: 0.15 });
-  Object.assign(input, { stickX: 0, stickY: 0, keyX: 0, keyY: 0, boostTouch: false, boostKey: false });
+  Object.assign(runtime, { started: false, paused: false, time: 0, distance: 0, offsetX: 0, offsetY: 0, speed: 0, atWall: false, phase: 0, camAlong: 2.3, camX: 0.5, camY: 0.15, scan: 0, scanReady: false });
+  Object.assign(runtime.target, { active: false, kind: null, index: -1, dist: 0 });
+  Object.assign(input, { stickX: 0, stickY: 0, keyX: 0, keyY: 0, boostTouch: false, boostKey: false, scanTouch: false, scanKey: false });
   meter.reset();
 }
 

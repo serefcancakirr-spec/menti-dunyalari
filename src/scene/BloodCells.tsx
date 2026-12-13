@@ -2,6 +2,8 @@
  * Red blood cells (biconcave discs, the real shape), a few white blood cells rolling near the wall
  * (in real vessels they move along the wall), and tiny specks in the plasma. Only the cells near the
  * capsule exist: a cell that falls far behind comes back far ahead, so a few hundred cells look like many.
+ * Oyun Aşaması 4: platelets (small cell fragments), and the cell type the mission wants is marked: the
+ * nearest one ahead becomes the target (it stays the target until it falls behind), see mission.ts.
  */
 
 import { useMemo, useRef } from 'react';
@@ -21,12 +23,14 @@ import {
   Vector2,
   Vector3,
 } from 'three';
+import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { flowSpeed } from '../game/flow';
 import { seeded } from '../game/random';
 import { runtime } from '../game/runtime';
 import { makeFrame, pointAt, VESSEL_RADIUS, type Vessel } from '../game/vessel';
 import { keepFromCamera, pushAside } from '../game/avoid';
 import type { Look } from '../game/looks';
+import { targetDistance, type TargetKind } from '../game/mission';
 
 const BEHIND = 14;
 const AHEAD = 70;
@@ -49,6 +53,25 @@ function redCellGeometry(): LatheGeometry {
     pts.push(new Vector2(x * R, -Math.max(0.035, half(x) * R * 2.4)));
   }
   return new LatheGeometry(pts, 22);
+}
+
+/** A platelet: a small, flat, uneven fragment. */
+function plateletGeometry(): BufferGeometry {
+  // corners shared by several faces are joined first, so the shape bends without cracks
+  const raw = new IcosahedronGeometry(0.2, 2);
+  raw.deleteAttribute('uv');
+  raw.deleteAttribute('normal');
+  const g = mergeVertices(raw);
+  const pos = g.attributes.position as BufferAttribute;
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i);
+    const y = pos.getY(i);
+    const z = pos.getZ(i);
+    const k = 0.88 + 0.14 * Math.sin(17 * x + 11 * z) * Math.cos(13 * z - 7 * x);
+    pos.setXYZ(i, x * k, y * 0.42 * k, z * k);
+  }
+  g.computeVertexNormals();
+  return g;
 }
 
 function whiteCellGeometry(): IcosahedronGeometry {
@@ -94,9 +117,10 @@ function makeCells(count: number, seed: number, near: (r: () => number) => numbe
   }));
 }
 
-function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<InstancedMesh | null>) {
+function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<InstancedMesh | null>, kind: TargetKind) {
   const frame = useMemo(makeFrame, []);
   const pos = useMemo(() => new Vector3(), []);
+  const keep = useMemo(() => ({ pos: new Vector3(), best: new Vector3(), along: 0, dx: 0, dy: 0, d: 0, bAlong: 0, bdx: 0, bdy: 0, bd: 0 }), []);
   const q = useMemo(() => new Quaternion(), []);
   const m = useMemo(() => new Matrix4(), []);
   const one = useMemo(() => new Vector3(1, 1, 1), []);
@@ -105,6 +129,11 @@ function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<Inst
     if (!im) return;
     const dt = runtime.paused ? 0 : Math.min(delta, 0.05);
     const v = flowSpeed(runtime.phase);
+    const t = runtime.target;
+    const wanted = runtime.want === kind;
+    const current = wanted && t.kind === kind ? t.index : -1;
+    let currentOk = false;
+    let best = -1;
     for (let i = 0; i < cells.length; i++) {
       const c = cells[i];
       c.s += v * c.flow * dt;
@@ -121,11 +150,39 @@ function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<Inst
         side = keepFromCamera(side.x, side.y, rel2 - runtime.camAlong * (1 - k), runtime.camX + (runtime.offsetX - runtime.camX) * k, runtime.camY + (runtime.offsetY - runtime.camY) * k);
       }
       pointAt(vessel, c.s, side.x, side.y, frame, pos);
+      if (wanted) {
+        const dx = side.x - runtime.offsetX;
+        const dy = side.y - runtime.offsetY;
+        const d = targetDistance(rel2, dx, dy);
+        if (d !== null) {
+          if (i === current) {
+            currentOk = true;
+            keep.pos.copy(pos);
+            Object.assign(keep, { along: rel2, dx, dy, d });
+          }
+          if (best < 0 || d < keep.bd) {
+            best = i;
+            keep.best.copy(pos);
+            Object.assign(keep, { bAlong: rel2, bdx: dx, bdy: dy, bd: d });
+          }
+        }
+      }
       q.setFromAxisAngle(c.axis, c.turn);
       m.compose(pos, q, one);
       im.setMatrixAt(i, m);
     }
     im.instanceMatrix.needsUpdate = true;
+    if (!wanted) {
+      if (t.kind === kind) Object.assign(t, { active: false, kind: null, index: -1 });
+      return;
+    }
+    if (currentOk) {
+      Object.assign(t, { active: true, kind, index: current, x: keep.pos.x, y: keep.pos.y, z: keep.pos.z, along: keep.along, dx: keep.dx, dy: keep.dy, dist: keep.d });
+    } else if (best >= 0) {
+      Object.assign(t, { active: true, kind, index: best, x: keep.best.x, y: keep.best.y, z: keep.best.z, along: keep.bAlong, dx: keep.bdx, dy: keep.bdy, dist: keep.bd });
+    } else {
+      Object.assign(t, { active: false, kind, index: -1 });
+    }
   });
 }
 
@@ -144,7 +201,7 @@ export function RedCells({ vessel, count, look }: { vessel: Vessel; count: numbe
     }
     return arr;
   }, [count, look]);
-  useCellMotion(vessel, cells, mesh);
+  useCellMotion(vessel, cells, mesh, 'red');
   return (
     <instancedMesh ref={mesh} args={[geometry, undefined, count]} frustumCulled={false}>
       <meshStandardMaterial color="#ffffff" roughness={look.redCells.roughness} metalness={0} emissive="#2a0205" emissiveIntensity={look.redCells.glow} />
@@ -157,10 +214,22 @@ export function WhiteCells({ vessel, count }: { vessel: Vessel; count: number })
   const geometry = useMemo(whiteCellGeometry, []);
   const cells = useMemo(() => makeCells(count, 29, (r) => VESSEL_RADIUS * (0.72 + 0.08 * r()), [0.45, 0.6]), [count]);
   const mesh = useRef<InstancedMesh>(null);
-  useCellMotion(vessel, cells, mesh);
+  useCellMotion(vessel, cells, mesh, 'white');
   return (
     <instancedMesh ref={mesh} args={[geometry, undefined, count]} frustumCulled={false}>
       <meshStandardMaterial color="#efe3cf" roughness={0.75} emissive="#4a3a2a" emissiveIntensity={0.35} />
+    </instancedMesh>
+  );
+}
+
+export function Platelets({ vessel, count }: { vessel: Vessel; count: number }) {
+  const geometry = useMemo(plateletGeometry, []);
+  const cells = useMemo(() => makeCells(count, 53, (r) => VESSEL_RADIUS * 0.8 * Math.sqrt(r()), [0.8, 1.0]), [count]);
+  const mesh = useRef<InstancedMesh>(null);
+  useCellMotion(vessel, cells, mesh, 'platelet');
+  return (
+    <instancedMesh ref={mesh} args={[geometry, undefined, count]} frustumCulled={false}>
+      <meshStandardMaterial color="#f2d7a6" roughness={0.6} emissive="#5a3a14" emissiveIntensity={0.5} />
     </instancedMesh>
   );
 }

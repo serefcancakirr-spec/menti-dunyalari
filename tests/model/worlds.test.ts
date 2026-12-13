@@ -25,10 +25,10 @@ test('every subject has one of the five game types and its MEB outcome code pref
   assert.equal(type.edebiyat, 'hikaye');
 });
 
-test('only 11th grade Biology "Dolaşım" is open (a trial without missions); the rest are "Yakında"', () => {
+test('only 11th grade Biology "Dolaşım" is open; the rest are "Yakında"', () => {
   const open = WORLDS.filter(canEnter);
   assert.deepEqual(open.map((w) => w.id), ['11-biyoloji']);
-  assert.equal(open[0].status, 'trial');
+  assert.equal(open[0].status, 'open');
   assert.equal(open[0].topic, 'Dolaşım');
   assert.ok(WORLDS.filter((w) => w.id !== '11-biyoloji').every((w) => w.status === 'soon' && !w.topic));
 });
