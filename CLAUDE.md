@@ -11,6 +11,12 @@ Reply in the language the teacher writes in (usually Turkish).
   domain and design rules do not apply here. Never change that repository from work on this game.
 - Menti's drawing was copied from that project: `src/menti/menti-art.tsx` (keep Menti's colours and shape).
 - Design document (teacher approved the direction): "Menti Dünyaları – Oyun Tasarım Belgesi" (Claude Docs).
+- Teacher's big plan (12 Dec 2026, approved): different games for grades 9, 10 and 11 per subject of the MEB Maarif programs
+  (Matematik, Fizik, Kimya, Biyoloji, Tarih, Coğrafya, Türk Dili ve Edebiyatı = 21 worlds; English, Felsefe, Din Kültürü maybe later),
+  Menti is the main character, built from five reusable game types (Keşif, Laboratuvar, Bulmaca ve inşa, Zaman yolculuğu, Hikâye).
+  Every mission names a real MEB outcome code (never "MEB onaylı"). First full world: 11th grade Biology "Dolaşım" (circulatory system
+  is in the BİY.11 program). A link from AI Exam Survival's home page comes only when the first world is playable (a separate,
+  small stage in that repository, with its own approval).
 
 ## How we work (always)
 - Work in numbered stages called "Oyun Aşaması N". Before a stage: explain the plan and wait for approval.
@@ -27,8 +33,8 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 2: logic 34/34, oyun1-test 48/48, oyun2-test 34/34,
-  pages-test 6/6. The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 3: logic 37/37, oyun1-test 48/48, oyun3-test 59/59,
+  pages-test 7/7. The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
   Needs a public repository and Settings → Pages → Source "GitHub Actions" (teacher chose the github.io address, no custom domain).
@@ -37,13 +43,16 @@ Reply in the language the teacher writes in (usually Turkish).
 - `src/game/*` pure logic, tested, no 3D drawing: `flow.ts` (heartbeat 75 bpm, flow speed, boost), `vessel.ts` (closed winding tube,
   radius 3.2, frames with "up" near the sky so the camera never rolls), `quality.ts` (low/medium/high, automatic step down below 28 fps,
   step up from medium at 50+ fps since Oyun Aşaması 2), `fps.ts` (smoothness meter), `joystick.ts`, `avoid.ts` (cells make way for the capsule
-  and keep the camera's view clear), `looks.ts` (visual samples A/B/C, Menti 1/2, blinking), `runtime.ts` (shared per-frame values, not React state).
+  and keep the camera's view clear), `looks.ts` (the vessel's only look A "Derin kırmızı", blinking), `worlds.ts` (grades, subjects, game types,
+  the 21 worlds, which are open, addresses `?sinif=11` / `?dunya=11-biyoloji`), `problem.ts` (messages when the 3D part stops), `runtime.ts` (shared per-frame values, not React state).
 - `src/scene/*` 3D: `GameCanvas.tsx` (loaded only after "Başla"), `Vessel.tsx` (wall picture drawn by `wall-texture.ts`),
   `BloodCells.tsx` (biconcave red cells, white cells near the wall, plasma specks; only cells near the capsule exist),
   `menti-parts.tsx` (3D Menti head with the painted white blaze and cheek patches, blinking eyes, dark-blue outlines, arms),
-  `MentiCapsule.tsx` (Menti 1 in a glass capsule, hands on a control handle), `MentiDiver.tsx` (Menti 2 in a diving suit: glass helmet,
-  backpack thrusters, flippers), `Player.tsx` (movement, intro camera swing, chase camera, lights from the look).
-- `src/ui/*` title screen, `SamplePicker.tsx` (look and Menti buttons on the title screen and in the pause window), HUD (smoothness meter,
+  `MentiCapsule.tsx` (Menti in a glass capsule, hands on a control handle; the diver Menti 2 of Oyun Aşaması 2 is in git history,
+  tag `backup/before-oyun-3`), `GameCanvas.tsx` also reports a lost graphics context, `Player.tsx` (movement, intro camera swing, chase camera, lights from the look).
+- `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen,
+  "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
+  "Yeni sürüm var" with "Düşük kalitede yeniden dene", "Sayfayı yenile", "Dünyalara dön"), HUD (smoothness meter,
   quality buttons, sound, pause), stick and boost button. `src/audio/heartbeat.ts` Web Audio
   heartbeat and flow rumble, created only after the first tap.
 
@@ -53,8 +62,13 @@ Reply in the language the teacher writes in (usually Turkish).
   sound works) and approved by the teacher. Automatic quality did not step up on the tablet, so Oyun Aşaması 2 lowered the step-up limit to 50.
 - Oyun Aşaması 2 (visual samples; plan approved): looks A "Derin kırmızı", B "Sinematik" (darker, glowing capillaries, film grain),
   C "Canlı doku" (brighter, wet wall); Menti 1 (capsule, improved) and Menti 2 (diver). Chosen on the title screen or in the pause window,
-  or by address `?gorunum=a|b|c&menti=1|2`; nothing saved. Built and tested, backup tag `backup/before-oyun-2` (local only), PR #2 opened at the teacher's request ("Aç").
-  Next: the teacher tries the samples on the tablet and chooses one look and one Menti; in Oyun Aşaması 3 the choice becomes the only look
-  and the picker is removed.
-- Roadmap: 2 visual samples (2–3 looks + 3D Menti samples), 3 missions İlk Damla and Dört Oda, 4 remaining missions + Menti Arşivi + XP +
-  saving (separate approval), 5 student play test, 6 second world (suggested: Physics – bridges). Biology target: BİY.11.2.6, BİY.11.2.7.
+  or by address `?gorunum=a|b|c&menti=1|2`; nothing saved. Built and tested, backup tag `backup/before-oyun-2` (local only);
+  merged into `main` (PR #2), deployed. On the tablet the first try showed only sound, no picture (the browser still had parts of the
+  old version); closing and opening the page again fixed it. Teacher chose look A and Menti 1 (A was Claude's recommendation).
+- Oyun Aşaması 3 (plan approved 12 Dec 2026): worlds screen "Menti Dünyaları" (grade 9/10/11 → 7 subject worlds with their game type;
+  only 11th grade Biology "Dolaşım" open as "Deneme", the others "Yakında"), look A and Menti 1 only (picker, B, C and the diver removed),
+  addresses and the browser's back button, safety net (message instead of an empty screen; lost graphics context; old version → "Sayfayı
+  yenile"). Nothing saved. Built and tested, backup tag `backup/before-oyun-3` (local only).
+- Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (missions İlk Damla, Dört Oda …; saving progress
+  needs a separate approval), then one world of another game type per grade, then the rest. Biology target: BİY.11.2.6, BİY.11.2.7
+  (check the codes against the official list before writing missions).

@@ -148,7 +148,7 @@ export function RedCells({ vessel, count, look }: { vessel: Vessel; count: numbe
   return (
     <instancedMesh ref={mesh} args={[geometry, undefined, count]} frustumCulled={false}>
       <meshStandardMaterial color="#ffffff" roughness={look.redCells.roughness} metalness={0} emissive="#2a0205" emissiveIntensity={look.redCells.glow} />
-      <instancedBufferAttribute key={look.id} attach="instanceColor" args={[colours, 3]} />
+      <instancedBufferAttribute attach="instanceColor" args={[colours, 3]} />
     </instancedMesh>
   );
 }

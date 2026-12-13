@@ -11,9 +11,8 @@ import { beatPhase, capsuleSpeed, crossed, DUB_AT, LUB_AT, pulse } from '../game
 import { cameraPlace } from '../game/avoid';
 import { boosting, runtime, steering } from '../game/runtime';
 import { clampOffset, frameAt, makeFrame, type Vessel } from '../game/vessel';
-import type { Look, MentiForm } from '../game/looks';
+import type { Look } from '../game/looks';
 import { MentiCapsule } from './MentiCapsule';
-import { MentiDiver } from './MentiDiver';
 
 const STEER_SPEED = 3.4;
 const INTRO_SECONDS = 2.8;
@@ -21,12 +20,10 @@ const INTRO_SECONDS = 2.8;
 export function Player({
   vessel,
   look,
-  menti,
   onBeat,
 }: {
   vessel: Vessel;
   look: Look;
-  menti: MentiForm;
   onBeat?: (strength: number) => void;
 }) {
   const capsule = useRef<Group>(null);
@@ -140,7 +137,7 @@ export function Player({
   return (
     <>
       <group ref={capsule}>
-        {menti === 'diver' ? <MentiDiver /> : <MentiCapsule />}
+        <MentiCapsule />
       </group>
       <pointLight ref={headLight} color="#ffd8c8" intensity={6} distance={0} decay={2} />
       <pointLight ref={aheadLight} color="#ff6b5c" intensity={14} distance={0} decay={2} />

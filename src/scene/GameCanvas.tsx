@@ -1,10 +1,9 @@
 import { useEffect, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Bloom, EffectComposer, Noise } from '@react-three/postprocessing';
-import { BlendFunction } from 'postprocessing';
+import { Bloom, EffectComposer } from '@react-three/postprocessing';
 import { Color, FogExp2 } from 'three';
 import { gameAudio } from '../audio/heartbeat';
-import type { Look, MentiForm } from '../game/looks';
+import { LOOK } from '../game/looks';
 import { QUALITY_SETTINGS, type Quality } from '../game/quality';
 import { meter, runtime } from '../game/runtime';
 import { createVessel } from '../game/vessel';
@@ -20,17 +19,25 @@ function Probe() {
   return null;
 }
 
-/** Background and fog of the chosen look (the far end of the tunnel). */
-function SceneLook({ look }: { look: Look }) {
-  const scene = useThree((s) => s.scene);
+/**
+ * Tells the game when the tablet's graphics card stops the 3D picture ("context lost").
+ * Removed before the picture is closed on purpose, so a quality change is never reported.
+ */
+function ContextWatch({ onLost }: { onLost: () => void }) {
+  const gl = useThree((s) => s.gl);
   useEffect(() => {
-    scene.background = new Color(look.deep);
-    scene.fog = new FogExp2(look.deep, look.fogDensity);
-  }, [scene, look]);
+    const canvas = gl.domElement;
+    const lost = (e: Event) => {
+      e.preventDefault();
+      onLost();
+    };
+    canvas.addEventListener('webglcontextlost', lost);
+    return () => canvas.removeEventListener('webglcontextlost', lost);
+  }, [gl, onLost]);
   return null;
 }
 
-export default function GameCanvas({ quality, look, menti }: { quality: Quality; look: Look; menti: MentiForm }) {
+export default function GameCanvas({ quality, onLost }: { quality: Quality; onLost: () => void }) {
   const vessel = useMemo(createVessel, []);
   const q = QUALITY_SETTINGS[quality];
   const dpr = Math.min(q.dpr, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
@@ -42,23 +49,22 @@ export default function GameCanvas({ quality, look, menti }: { quality: Quality;
       gl={{ antialias: q.antialias, powerPreference: 'high-performance' }}
       camera={{ fov: 68, near: 0.05, far: 140 }}
       onCreated={({ scene }) => {
-        scene.background = new Color(look.deep);
-        scene.fog = new FogExp2(look.deep, look.fogDensity);
+        scene.background = new Color(LOOK.deep);
+        scene.fog = new FogExp2(LOOK.deep, LOOK.fogDensity);
       }}
     >
-      <SceneLook look={look} />
-      <ambientLight color="#ff9a9a" intensity={look.lights.ambient} />
-      <hemisphereLight args={['#ff8f7a', '#2a0006', look.lights.hemisphere]} />
-      <Vessel vessel={vessel} segments={q.tubeSegments} radial={q.radialSegments} look={look} />
-      <RedCells key={`red-${q.redCells}-${look.id}`} vessel={vessel} count={q.redCells} look={look} />
+      <ContextWatch onLost={onLost} />
+      <ambientLight color="#ff9a9a" intensity={LOOK.lights.ambient} />
+      <hemisphereLight args={['#ff8f7a', '#2a0006', LOOK.lights.hemisphere]} />
+      <Vessel vessel={vessel} segments={q.tubeSegments} radial={q.radialSegments} look={LOOK} />
+      <RedCells key={`red-${q.redCells}`} vessel={vessel} count={q.redCells} look={LOOK} />
       <WhiteCells key={`white-${q.whiteCells}`} vessel={vessel} count={q.whiteCells} />
       <Specks key={`specks-${q.specks}`} vessel={vessel} count={q.specks} />
-      <Player vessel={vessel} look={look} menti={menti} onBeat={(s) => gameAudio.beat(s)} />
+      <Player vessel={vessel} look={LOOK} onBeat={(s) => gameAudio.beat(s)} />
       <Probe />
       {q.bloom && (
-        <EffectComposer key={`fx-${look.id}`} multisampling={0}>
-          <Bloom mipmapBlur intensity={look.bloom.intensity} luminanceThreshold={look.bloom.threshold} luminanceSmoothing={0.2} />
-          {look.grain > 0 ? <Noise blendFunction={BlendFunction.OVERLAY} opacity={look.grain} /> : <></>}
+        <EffectComposer multisampling={0}>
+          <Bloom mipmapBlur intensity={LOOK.bloom.intensity} luminanceThreshold={LOOK.bloom.threshold} luminanceSmoothing={0.2} />
         </EffectComposer>
       )}
     </Canvas>

@@ -2,7 +2,9 @@
 // quality buttons, automatic quality, sound button, pause, phone layout, no errors.
 // Usage: node tests/browser/oyun1-test.cjs <url>
 const { launch, check, summary } = require('./launch.cjs');
-const URL = process.argv[2] || 'http://127.0.0.1:4190/';
+const BASE = process.argv[2] || 'http://127.0.0.1:4190/';
+// Since Oyun Aşaması 3 the game opens on the worlds screen; this test goes straight to the 11th grade Biology world.
+const URL = BASE + '?dunya=11-biyoloji';
 
 // all values read at the same moment (the panel updates 4 times a second)
 const state = (page) =>
@@ -45,7 +47,7 @@ async function averageSpeed(page, seconds) {
 
   await page.goto(URL);
   await page.waitForSelector('[data-testid=title-screen]');
-  check('title screen: name, subject and Menti', (await page.textContent('h1')) === 'Menti Dünyaları' && (await page.locator('.title-kicker').textContent()).includes('Biyoloji') && (await page.locator('[data-menti-pose=wave]').count()) === 1);
+  check('world start screen: topic, subject and Menti', (await page.textContent('h1')) === 'Dolaşım' && (await page.locator('.title-kicker').textContent()).includes('Biyoloji') && (await page.locator('[data-menti-pose=wave]').count()) === 1);
   // (Oyun Aşaması 2 changed the stage number in this text)
   check('title screen names the game stage and says there are no missions yet', /Oyun Aşaması \d/.test(await page.textContent('.title-help')) && (await page.textContent('.title-help')).includes('Henüz görev yok'));
   check('page language is Turkish', (await page.getAttribute('html', 'lang')) === 'tr');
@@ -148,7 +150,7 @@ async function averageSpeed(page, seconds) {
   await page.keyboard.press('Escape');
   check('Escape pauses', await page.locator('[data-testid=pause-overlay]').isVisible());
   await page.click('[data-testid=button-title]');
-  check('"Başlangıç ekranı" goes back to the title', await page.locator('[data-testid=title-screen]').isVisible());
+  check('"Dünya girişine dön" goes back to the world start screen', await page.locator('[data-testid=title-screen]').isVisible());
   await page.click('[data-testid=button-start]');
   await page.waitForSelector('[data-testid=game-canvas] canvas', { timeout: 30000 });
   await page.waitForTimeout(1500);

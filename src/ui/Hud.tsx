@@ -6,7 +6,6 @@
 
 import { useEffect, useState } from 'react';
 import { gameAudio } from '../audio/heartbeat';
-import type { LookId, MentiForm } from '../game/looks';
 import { autoAdjust, chooseByHand, QUALITIES, QUALITY_NAMES, type AutoState } from '../game/quality';
 import { meter, runtime } from '../game/runtime';
 import { BoostButton, Stick } from './Stick';
@@ -23,16 +22,10 @@ export function Hud({
   auto,
   setAuto,
   onPause,
-  look,
-  menti,
-  sample,
 }: {
   auto: AutoState;
   setAuto: (s: AutoState | ((s: AutoState) => AutoState)) => void;
   onPause: () => void;
-  look: LookId;
-  menti: MentiForm;
-  sample: string;
 }) {
   const [stats, setStats] = useState({ now: 0, avg: 0, low: 0, seconds: 0, distance: 0, x: 0, y: 0, speed: 0 });
   const [muted, setMuted] = useState(gameAudio.muted);
@@ -72,7 +65,7 @@ export function Hud({
         <div>
           <div className="hud-place-name">Mikro Dünya · Atardamar</div>
           <div className="hud-place-note" data-testid="hud-sample">
-            {sample} · henüz görev yok
+            11. sınıf Biyoloji · Deneme · henüz görev yok
           </div>
         </div>
       </div>
@@ -142,8 +135,6 @@ export function Hud({
         data-quality={auto.quality}
         data-auto={String(auto.auto)}
         data-audio={String(gameAudio.started)}
-        data-look={look}
-        data-menti={menti}
       />
     </div>
   );
