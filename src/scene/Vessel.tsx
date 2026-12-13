@@ -26,7 +26,6 @@ export function Vessel({ vessel, segments, radial, look }: { vessel: VesselData;
   return (
     <mesh geometry={geometry}>
       <meshStandardMaterial
-        key={look.id}
         ref={material}
         side={BackSide}
         map={texture}

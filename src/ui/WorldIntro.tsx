@@ -1,34 +1,24 @@
-import type { LookId, MentiForm } from '../game/looks';
+import type { World } from '../game/worlds';
 import { MentiArt } from '../menti/menti-art';
-import { SamplePicker } from './SamplePicker';
 
-export function TitleScreen({
-  onStart,
-  webgl,
-  look,
-  menti,
-  onLook,
-  onMenti,
-}: {
-  onStart: () => void;
-  webgl: boolean;
-  look: LookId;
-  menti: MentiForm;
-  onLook: (l: LookId) => void;
-  onMenti: (m: MentiForm) => void;
-}) {
+/** The start screen of one world (since Oyun Aşaması 3 only 11th grade Biology "Dolaşım"). */
+export function WorldIntro({ world, onStart, onBack, webgl }: { world: World; onStart: () => void; onBack: () => void; webgl: boolean }) {
   return (
-    <main className="title" data-testid="title-screen">
+    <main className="title" data-testid="title-screen" data-world={world.id}>
       <div className="title-glow" aria-hidden="true" />
+      <button type="button" className="back" data-testid="button-worlds" onClick={onBack}>
+        ← Dünyalar
+      </button>
       <div className="title-inner">
         <div className="title-menti">
           <MentiArt pose="wave" title="Menti" />
         </div>
         <div className="title-text">
-          <p className="title-kicker">Biyoloji · Mikro Dünya</p>
-          <h1>Menti Dünyaları</h1>
+          <p className="title-kicker" data-testid="world-kicker">
+            {world.grade}. sınıf · {world.subjectName} · Mikro Dünya
+          </p>
+          <h1>{world.topic}</h1>
           <p className="title-lead">Menti küçüldü ve bir kan damarının içine girdi.</p>
-          {webgl && <SamplePicker look={look} menti={menti} onLook={onLook} onMenti={onMenti} />}
           {webgl ? (
             <button type="button" className="start" data-testid="button-start" onClick={onStart}>
               Başla
@@ -40,8 +30,8 @@ export function TitleScreen({
           )}
           <div className="title-help">
             <p>
-              <strong>Oyun Aşaması 2 · Görsel örnekler.</strong> Henüz görev yok: bir görünüm ve bir Menti seç, damarda
-              dolaş. Oyun sırasında Duraklat'a basıp örneği değiştirebilirsin.
+              <strong>Oyun Aşaması 3 · Deneme.</strong> Henüz görev yok: damarda dolaş. Görevler ("İlk Damla", "Dört Oda")
+              Oyun Aşaması 4'te gelecek.
             </p>
             <ul>
               <li>Soldaki kolla yön ver, sağdaki düğmeyi basılı tutarak hızlan.</li>

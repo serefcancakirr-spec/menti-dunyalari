@@ -77,28 +77,73 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .title-help { text-align: left; }
 }
 
-/* ---------- visual samples (Oyun Aşaması 2) ---------- */
-.samples { display: grid; gap: 14px; margin: 0 0 22px; text-align: left; }
-.samples-label { font-weight: 700; margin-bottom: 6px; }
-.samples-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
-.samples-buttons button {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 9px 14px; border-radius: 12px; border: 1px solid var(--line);
-  background: rgba(0, 0, 0, 0.28); font-weight: 650;
+/* ---------- worlds screen "Menti Dünyaları" (Oyun Aşaması 3): deep night blue, Menti's family of colours ---------- */
+.hub {
+  min-height: 100%;
+  padding: max(24px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(28px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background:
+    radial-gradient(90% 70% at 15% 0%, #16365a 0%, rgba(22, 54, 90, 0) 60%),
+    radial-gradient(80% 60% at 100% 100%, #0f2a3a 0%, rgba(15, 42, 58, 0) 60%),
+    #08111f;
+  color: #eef4fb;
 }
-.samples-buttons button.is-on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.samples-buttons button:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
-.swatch { width: 20px; height: 20px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.45); flex: none; }
-.samples-note { margin: 6px 0 0; font-size: 0.9rem; color: var(--muted); }
-.samples.is-compact { gap: 10px; margin: 0 0 6px; }
-.samples.is-compact .samples-buttons button { padding: 8px 10px; font-size: 0.92rem; }
-@media (max-width: 720px) { .samples-buttons { justify-content: center; } .samples { text-align: center; } }
+.hub > * { max-width: 980px; margin-left: auto; margin-right: auto; }
+.hub-head { display: flex; align-items: center; gap: 18px; margin-bottom: 22px; }
+.hub-menti { width: 92px; flex: none; aspect-ratio: 240 / 300; filter: drop-shadow(0 10px 26px rgba(91, 224, 220, 0.2)); }
+.hub h1 { margin: 0 0 6px; font-size: clamp(1.9rem, 5vw, 2.8rem); font-weight: 800; line-height: 1.1; }
+.hub-lead { margin: 0; color: #b9c9dc; font-size: 1.08rem; line-height: 1.45; }
+.hub-step { margin: 18px auto 10px; font-size: 1.05rem; color: #b9c9dc; font-weight: 700; }
+.grades { display: flex; flex-wrap: wrap; gap: 10px; }
+.grades button {
+  min-width: 110px; min-height: 52px; padding: 10px 18px; border-radius: 14px;
+  border: 1px solid rgba(190, 215, 240, 0.28); background: rgba(255, 255, 255, 0.05);
+  font-size: 1.1rem; font-weight: 750;
+}
+.grades button.is-on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.worlds { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
+.world {
+  width: 100%; height: 100%; min-height: 132px; display: flex; flex-direction: column; align-items: flex-start; gap: 6px;
+  padding: 14px 16px; border-radius: 16px; text-align: left;
+  border: 1px solid rgba(190, 215, 240, 0.2); background: rgba(255, 255, 255, 0.04);
+}
+.world.is-open {
+  border-color: rgba(91, 224, 220, 0.7);
+  background: linear-gradient(160deg, rgba(120, 18, 34, 0.75), rgba(40, 6, 14, 0.9));
+  box-shadow: 0 10px 28px rgba(91, 224, 220, 0.14);
+}
+.world.is-soon { color: #9fb0c4; }
+.world-type { font-size: 0.8rem; font-weight: 700; padding: 3px 9px; border-radius: 999px; background: rgba(255, 255, 255, 0.08); color: #d7e3f0; }
+.world.is-open .world-type { background: rgba(91, 224, 220, 0.18); color: #bff5f2; }
+.world-subject { font-size: 1.15rem; font-weight: 800; color: #eef4fb; line-height: 1.25; }
+.world.is-soon .world-subject { color: #c3d0de; }
+.world-topic { font-size: 1rem; font-weight: 700; color: #ffd0cb; }
+.world-status { margin-top: auto; font-size: 0.86rem; }
+.world.is-open .world-status { color: #8ff0e9; font-weight: 700; }
+.world.is-open:focus-visible, .grades button:focus-visible, .back:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+.hub-hint { margin-top: 14px; color: #b9c9dc; }
+.hub-note { margin-top: 24px; padding: 12px 14px; border-radius: 12px; border: 1px solid rgba(190, 215, 240, 0.18); background: rgba(0, 0, 0, 0.22); color: #b9c9dc; line-height: 1.5; }
+.hub-note strong { color: #eef4fb; }
+@media (max-width: 560px) {
+  .hub-head { gap: 12px; }
+  .hub-menti { width: 64px; }
+  .worlds { grid-template-columns: 1fr 1fr; gap: 10px; }
+  .world { min-height: 120px; padding: 12px; }
+  .world-subject { font-size: 1rem; }
+  .grades button { min-width: 0; flex: 1; }
+}
+
+/* back button on a world's start screen */
+.back {
+  position: absolute; z-index: 1; top: max(14px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left));
+  min-height: 44px; padding: 8px 16px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.3); font-weight: 700;
+}
+@media (max-width: 720px) { .title { padding-top: 76px; } }
 
 /* ---------- game screen ---------- */
 .play { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; background: var(--deep); }
 .play canvas { display: block; }
 .loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: 1.1rem; }
-.vignette { --vignette: 0.72; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 95% at 50% 50%, rgba(0, 0, 0, 0) 55%, rgb(8 0 3 / var(--vignette)) 100%); }
+.vignette { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(120% 95% at 50% 50%, rgba(0, 0, 0, 0) 55%, rgba(8, 0, 3, 0.72) 100%); }
 
 .hud { position: absolute; inset: 0; pointer-events: none; }
 .hud > * { pointer-events: auto; }
@@ -153,6 +198,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .pause { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; background: rgba(10, 0, 4, 0.66); touch-action: pan-y; }
 .pause-box { display: grid; gap: 12px; min-width: 260px; max-width: 560px; max-height: 100%; overflow-y: auto; padding: 24px; border-radius: 18px; background: #24070f; border: 1px solid var(--line); text-align: center; }
 .pause-box h2 { margin: 0 0 6px; }
+.problem { z-index: 5; }
+.problem-text { margin: 0; line-height: 1.5; color: var(--muted); }
+.problem-detail { margin: 0; padding: 8px 10px; border-radius: 8px; background: rgba(0, 0, 0, 0.35); font-family: ui-monospace, monospace; font-size: 0.8rem; text-align: left; overflow-wrap: anywhere; }
 .secondary { padding: 12px 20px; border-radius: 12px; border: 1px solid var(--line); background: transparent; font-weight: 700; }
 
 /* small phones: smaller panel, controls stay reachable */
