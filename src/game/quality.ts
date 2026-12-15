@@ -15,6 +15,8 @@ export interface QualitySettings {
   dpr: number;
   redCells: number;
   whiteCells: number;
+  /** Oyun Aşaması 4: platelets (trombosit), small enough to be cheap. */
+  platelets: number;
   specks: number;
   bloom: boolean;
   antialias: boolean;
@@ -23,9 +25,9 @@ export interface QualitySettings {
 }
 
 export const QUALITY_SETTINGS: Record<Quality, QualitySettings> = {
-  low: { dpr: 1, redCells: 220, whiteCells: 3, specks: 350, bloom: false, antialias: false, tubeSegments: 360, radialSegments: 18 },
-  medium: { dpr: 1.5, redCells: 480, whiteCells: 6, specks: 900, bloom: true, antialias: false, tubeSegments: 600, radialSegments: 28 },
-  high: { dpr: 2, redCells: 1000, whiteCells: 12, specks: 2000, bloom: true, antialias: true, tubeSegments: 900, radialSegments: 40 },
+  low: { dpr: 1, redCells: 220, whiteCells: 3, platelets: 24, specks: 350, bloom: false, antialias: false, tubeSegments: 360, radialSegments: 18 },
+  medium: { dpr: 1.5, redCells: 480, whiteCells: 6, platelets: 40, specks: 900, bloom: true, antialias: false, tubeSegments: 600, radialSegments: 28 },
+  high: { dpr: 2, redCells: 1000, whiteCells: 12, platelets: 70, specks: 2000, bloom: true, antialias: true, tubeSegments: 900, radialSegments: 40 },
 };
 
 export const SLOW_FPS = 28;

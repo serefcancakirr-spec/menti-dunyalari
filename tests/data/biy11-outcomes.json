@@ -1,0 +1,115 @@
+{
+ "source": "tymm.meb.gov.tr – 2026-2027 Anadolu Lisesi 11. sınıf Biyoloji taslak çerçeve (yıllık) planı (plandaki HOME0STAZİ yazımı HOMEOSTAZİ olarak düzeltildi); AI Exam Survival deposundaki tests/data/meb11-outcomes.json dosyasından kopyalandı",
+ "outcomes": [
+  {
+   "code": "BİY.11.1.1",
+   "tema": "TEPKİ",
+   "cikti": "Farklı canlıların uyaranlara karşı oluşturduğu tepki mekanizmaları ile ilgili tümevarımsal akıl yürütebilme"
+  },
+  {
+   "code": "BİY.11.1.2",
+   "tema": "TEPKİ",
+   "cikti": "Bitkisel hormonların etkileri hakkında akıl yürütebilme"
+  },
+  {
+   "code": "BİY.11.1.3",
+   "tema": "TEPKİ",
+   "cikti": "Bitkilerdeki tepki mekanizmalarını sınıflandırabilme"
+  },
+  {
+   "code": "BİY.11.1.4",
+   "tema": "TEPKİ",
+   "cikti": "Bitkilerde yönelme hareketlerini gözlemleyebileceği deney yapabilme"
+  },
+  {
+   "code": "BİY.11.1.5",
+   "tema": "TEPKİ",
+   "cikti": "Duyu reseptörlerini ve duyu reseptörlerinin bulunduğu duyu organlarını sınıflandırabilme"
+  },
+  {
+   "code": "BİY.11.1.6",
+   "tema": "TEPKİ",
+   "cikti": "Hayvanlardaki sinir sistemi farklılıkları ile ilgili analojik akıl yürütebilme"
+  },
+  {
+   "code": "BİY.11.1.7",
+   "tema": "TEPKİ",
+   "cikti": "İnsanda sinir sistemi yapısını çözümleyebilme"
+  },
+  {
+   "code": "BİY.11.1.8",
+   "tema": "TEPKİ",
+   "cikti": "Refleks olayını yorumlayabilme"
+  },
+  {
+   "code": "BİY.11.1.9",
+   "tema": "TEPKİ",
+   "cikti": "Harekete dayalı tepkinin oluşmasında iskelet, kas ve eklemlerin eş güdümlü çalışmasıyla ilgili eleştirel düşünebilme"
+  },
+  {
+   "code": "BİY.11.1.10",
+   "tema": "TEPKİ",
+   "cikti": "İskelet kaslarının kasılma ve gevşeme mekanizması ile ilgili bilimsel model oluşturabilme"
+  },
+  {
+   "code": "BİY.11.1.11",
+   "tema": "TEPKİ",
+   "cikti": "Bağışıklığı sınıflandırabilme"
+  },
+  {
+   "code": "BİY.11.1.12",
+   "tema": "TEPKİ",
+   "cikti": "Alerjik tepkilerin oluşumunu sorgulayabilme"
+  },
+  {
+   "code": "BİY.11.2.1",
+   "tema": "HOMEOSTAZİ",
+   "cikti": "Homeostazinin canlılar için önemiyle ilgili bilimsel çıkarım yapabilme"
+  },
+  {
+   "code": "BİY.11.2.2",
+   "tema": "HOMEOSTAZİ",
+   "cikti": "Homeostatik süreçleri sorgulayabilme"
+  },
+  {
+   "code": "BİY.11.2.3",
+   "tema": "HOMEOSTAZİ",
+   "cikti": "Pozitif ve negatif geri bildirim mekanizmalarını karşılaştırabilme"
+  },
+  {
+   "code": "BİY.11.2.4",
+   "tema": "HOMEOSTAZİ",
+   "cikti": "Homeostazinin sağlanmasında sinir sisteminin etkilerini çözümleyebilme"
+  },
+  {
+   "code": "BİY.11.2.5",
+   "tema": "HOMEOSTAZİ",
+   "cikti": "Endokrin sisteminin homeostazi işlevine yönelik bilimsel çıkarım yapabilme"
+  },
+  {
+   "code": "BİY.11.2.6",
+   "tema": "HOMEOSTAZİ",
+   "cikti": "Dolaşım sistemi ve homeostazi arasındaki ilişki ile ilgili bilimsel model oluşturabilme"
+  },
+  {
+   "code": "BİY.11.2.7",
+   "tema": "HOMEOSTAZİ",
+   "cikti": "Solunum sisteminin homeostazinin sağlanmasındaki rolünü kanıtlarla ortaya koyabilme"
+  },
+  {
+   "code": "BİY.11.2.8",
+   "tema": "HOMEOSTAZİ",
+   "cikti": "Boşaltım sisteminin homeostazi işlevine yönelik bilimsel çıkarım yapabilme"
+  },
+  {
+   "code": "BİY.11.2.9",
+   "tema": "HOMEOSTAZİ",
+   "cikti": "Homeostazinin sağlanmasında sistemlerin eş güdümlü çalışmasıyla ilgili eleştirel düşünebilme"
+  },
+  {
+   "code": "BİY.11.2.10",
+   "tema": "HOMEOSTAZİ",
+   "cikti": "Homeostazinin sağlanamadığı durumlarda oluşabilecek sağlık problemleri hakkında hipotez oluşturabilme"
+  }
+ ]
+}

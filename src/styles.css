@@ -256,3 +256,73 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) {
   .title-glow, .heart { animation: none; }
 }
+
+/* ---------- Oyun Aşaması 4: mission, scan button, Menti Arşivi ---------- */
+.hud-mission { min-width: 0; max-width: 320px; }
+.hud-count { color: var(--accent); font-weight: 800; }
+.hud-task { font-weight: 700; color: #fff; margin-top: 2px; }
+.hud-where { font-size: 0.75rem; color: var(--muted); margin-top: 4px; opacity: 0.8; }
+.hud-archive { grid-column: 1 / -1; }
+
+.scan {
+  --scan: 0;
+  position: absolute; right: calc(max(28px, env(safe-area-inset-right)) + 132px); bottom: max(40px, env(safe-area-inset-bottom));
+  width: 104px; height: 104px; border-radius: 50%; padding: 0;
+  border: 2px solid rgba(91, 224, 220, 0.45); background: rgba(6, 34, 36, 0.55);
+  display: grid; place-items: center;
+  touch-action: none; pointer-events: auto; font-weight: 800; font-size: 1.05rem;
+}
+.scan-ring {
+  position: absolute; inset: 6px; border-radius: 50%;
+  background: conic-gradient(var(--accent) calc(var(--scan) * 360deg), rgba(255, 255, 255, 0.08) 0);
+  -webkit-mask: radial-gradient(circle, transparent 60%, #000 61%); mask: radial-gradient(circle, transparent 60%, #000 61%);
+}
+.scan-label { position: relative; }
+.scan.is-ready { border-color: var(--accent); box-shadow: 0 0 24px rgba(91, 224, 220, 0.55); background: rgba(10, 60, 62, 0.7); }
+.scan.is-on { transform: scale(0.96); }
+.scan:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+
+.card-kicker { margin: 0; color: var(--accent); font-weight: 700; font-size: 0.92rem; }
+.card-name { margin: 2px 0 4px; font-size: 1.35rem; }
+.card-text { margin: 0; line-height: 1.5; color: var(--text); }
+.archive-card { max-width: 460px; text-align: left; }
+.archive-card .start { justify-self: center; }
+.archive-box { max-width: 620px; text-align: left; }
+.archive-box .start, .archive-box h2 { justify-self: center; }
+.archive { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.archive li { padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.22); }
+.archive li.is-locked { opacity: 0.6; }
+.archive .card-name { font-size: 1.05rem; }
+.archive .card-text { font-size: 0.92rem; color: var(--muted); }
+.outcome { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.done-box { max-width: 520px; }
+.done-menti { width: 110px; aspect-ratio: 240 / 300; margin: 0 auto -4px; }
+.done-box h2 { margin: 0; font-size: 1.6rem; }
+.done-summary { margin: 0; line-height: 1.55; }
+.done-next { margin: 0; font-size: 0.9rem; color: var(--accent); }
+
+.mission-card { margin: 0 0 18px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(91, 224, 220, 0.45); background: rgba(6, 34, 36, 0.35); text-align: left; }
+.mission-card h2 { margin: 4px 0 6px; font-size: 1.15rem; line-height: 1.35; }
+.intro-archive { margin-top: 14px; text-align: left; }
+.intro-archive summary { cursor: pointer; font-weight: 700; padding: 10px 0; min-height: 44px; }
+.erase { margin-top: 10px; display: grid; gap: 8px; justify-items: start; text-align: left; }
+.erase-note { margin: 0; font-size: 0.85rem; color: var(--muted); }
+.erase-ask { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.secondary.danger { border-color: #ff9c8f; color: #ffd0c9; }
+
+@media (max-width: 560px) {
+  .scan { width: 84px; height: 84px; right: 126px; bottom: 36px; font-size: 0.95rem; }
+  .hud-mission { max-width: 200px; }
+  .hud-where { display: none; }
+}
+@media (max-width: 720px) { .mission-card, .erase, .intro-archive { text-align: left; } .erase { justify-items: center; } }
+/* short screens (phones held sideways): a smaller panel and smaller round buttons, so nothing overlaps */
+@media (max-height: 480px) {
+  .fps-detail, .quality-note { display: none; }
+  .fps-value { font-size: 1.35rem; }
+  .hud-panel { padding: 10px; }
+  .quality button, .hud-buttons button { min-height: 36px; }
+  .boost { width: 96px; height: 96px; bottom: max(18px, env(safe-area-inset-bottom)); }
+  .scan { width: 84px; height: 84px; right: calc(max(28px, env(safe-area-inset-right)) + 108px); bottom: max(24px, env(safe-area-inset-bottom)); }
+  .stick { width: 128px; height: 128px; bottom: max(18px, env(safe-area-inset-bottom)); }
+}

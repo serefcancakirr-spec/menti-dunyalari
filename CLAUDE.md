@@ -24,8 +24,11 @@ Reply in the language the teacher writes in (usually Turkish).
 - After a stage: typecheck, build, run all tests (`bash tests/run-tests.sh`), give screenshots, the address and tablet testing steps.
 - Never start the next stage without the teacher's approval.
 - No live AI, paid APIs, API keys, accounts, servers or databases unless the teacher approves.
-- Saving progress in the browser needs the teacher's approval first (planned for Oyun Aşaması 4, a new key `menti-dunyalari:progress:v1`).
-  Until then nothing is saved (the tests check localStorage stays empty).
+- Saved data (localStorage) – never rename, never change the shape. Teacher approved (13 Dec 2026, "A"):
+  `menti-dunyalari:progress:v1` = `{version: 1, missions: {"<world>/<mission>": ISO date}, archive: {"<card id>": ISO date}}`
+  (`src/game/progress.ts`), only on this device. Written only when a card is scanned or a mission is finished, never by a visit.
+  A value that cannot be read is never overwritten (shown as a note on the world's start screen). "İlerlememi sil" (with "Evet, sil"
+  / "Vazgeç") removes only this key. Any other key needs the teacher's approval first.
 - No files or fonts from other sites (privacy): system fonts only; free CC0 assets only after the teacher approves them.
 - Never invent statistics. Curriculum links use real MEB outcome codes (checked by tests when missions arrive).
 
@@ -33,8 +36,8 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 3: logic 37/37, oyun1-test 48/48, oyun3-test 59/59,
-  pages-test 7/7. The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 4: logic 48/48, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 53/53, pages-test 7/7. oyun4-test plays the whole mission with a test player (steers to the marked cell, holds E). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
   Needs a public repository and Settings → Pages → Source "GitHub Actions" (teacher chose the github.io address, no custom domain).
@@ -44,15 +47,20 @@ Reply in the language the teacher writes in (usually Turkish).
   radius 3.2, frames with "up" near the sky so the camera never rolls), `quality.ts` (low/medium/high, automatic step down below 28 fps,
   step up from medium at 50+ fps since Oyun Aşaması 2), `fps.ts` (smoothness meter), `joystick.ts`, `avoid.ts` (cells make way for the capsule
   and keep the camera's view clear), `looks.ts` (the vessel's only look A "Derin kırmızı", blinking), `worlds.ts` (grades, subjects, game types,
-  the 21 worlds, which are open, addresses `?sinif=11` / `?dunya=11-biyoloji`), `problem.ts` (messages when the 3D part stops), `runtime.ts` (shared per-frame values, not React state).
+  the 21 worlds, which are open, addresses `?sinif=11` / `?dunya=11-biyoloji`), `problem.ts` (messages when the 3D part stops),
+  `mission.ts` ("İlk Damla": steps, archive card texts approved by the teacher, outcome BİY.11.2.6, scanning rules), `progress.ts`
+  (saved progress). `tests/data/biy11-outcomes.json` = the official 11th grade Biology outcome list (from tymm.meb.gov.tr, copied from
+  AI Exam Survival's test data); `mission.test.ts` checks the mission's code and text against it., `runtime.ts` (shared per-frame values, not React state).
 - `src/scene/*` 3D: `GameCanvas.tsx` (loaded only after "Başla"), `Vessel.tsx` (wall picture drawn by `wall-texture.ts`),
-  `BloodCells.tsx` (biconcave red cells, white cells near the wall, plasma specks; only cells near the capsule exist),
+  `BloodCells.tsx` (biconcave red cells, white cells near the wall, platelets, plasma specks; only cells near the capsule exist;
+  the nearest cell of the wanted kind ahead becomes the mission target), `Mission3D.tsx` (target ring, scanning),
   `menti-parts.tsx` (3D Menti head with the painted white blaze and cheek patches, blinking eyes, dark-blue outlines, arms),
   `MentiCapsule.tsx` (Menti in a glass capsule, hands on a control handle; the diver Menti 2 of Oyun Aşaması 2 is in git history,
   tag `backup/before-oyun-3`), `GameCanvas.tsx` also reports a lost graphics context, `Player.tsx` (movement, intro camera swing, chase camera, lights from the look).
 - `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen,
   "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
-  "Yeni sürüm var" with "Düşük kalitede yeniden dene", "Sayfayı yenile", "Dünyalara dön"), HUD (smoothness meter,
+  "Yeni sürüm var" with "Düşük kalitede yeniden dene", "Sayfayı yenile", "Dünyalara dön"), `MissionUI.tsx` ("Tara" button,
+  new card, Menti Arşivi, mission finished), HUD (mission box) (smoothness meter,
   quality buttons, sound, pause), stick and boost button. `src/audio/heartbeat.ts` Web Audio
   heartbeat and flow rumble, created only after the first tap.
 
@@ -68,7 +76,13 @@ Reply in the language the teacher writes in (usually Turkish).
 - Oyun Aşaması 3 (plan approved 12 Dec 2026): worlds screen "Menti Dünyaları" (grade 9/10/11 → 7 subject worlds with their game type;
   only 11th grade Biology "Dolaşım" open as "Deneme", the others "Yakında"), look A and Menti 1 only (picker, B, C and the diver removed),
   addresses and the browser's back button, safety net (message instead of an empty screen; lost graphics context; old version → "Sayfayı
-  yenile"). Nothing saved. Built and tested, backup tag `backup/before-oyun-3` (local only).
-- Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (missions İlk Damla, Dört Oda …; saving progress
-  needs a separate approval), then one world of another game type per grade, then the rest. Biology target: BİY.11.2.6, BİY.11.2.7
+  yenile"). Nothing saved. Built and tested, backup tag `backup/before-oyun-3` (local only); merged into `main` (PR #3), deployed,
+  tested on the tablet and approved by the teacher ("Uygun").
+- Oyun Aşaması 4 (plan approved 13 Dec 2026; saving A; card texts approved): mission 1 "İlk Damla: Kanın içinde ne var?"
+  (BİY.11.2.6): scan alyuvar → akyuvar → trombosit → plazma; a ring marks the nearest cell of the wanted kind, "Tara" (hold; E key)
+  fills in 1.5 s within 3.2 units; each scan adds a Menti Arşivi card (the game stands still while it is open); the end shows Menti
+  cheering, the summary (homeostazi) and the outcome code; then free roaming. Platelets added (24/40/70 by quality).
+  Built and tested, backup tag `backup/before-oyun-4` (local only).
+- Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
+  and finds the blood's way through the four chambers and valves), then one world of another game type per grade, then the rest. Biology target: BİY.11.2.6, BİY.11.2.7
   (check the codes against the official list before writing missions).

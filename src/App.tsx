@@ -1,12 +1,15 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gameAudio } from './audio/heartbeat';
 import { keysVector } from './game/joystick';
+import { CARDS, firstStep, ILK_DAMLA, kindOfStep, NEXT_MISSION_NOTE, type CardId, type TargetKind } from './game/mission';
 import { problemOf, type Problem } from './game/problem';
+import { clearProgress, deviceStore, missionKey, readProgress, saveProgress, withCard, withMission } from './game/progress';
 import { chooseByHand, startState, type AutoState } from './game/quality';
 import { input, meter, resetRuntime, runtime } from './game/runtime';
 import { queryOf, routeFromQuery, type Grade, type Route, type World } from './game/worlds';
-import { Hud } from './ui/Hud';
+import { Hud, type MissionView } from './ui/Hud';
 import { Hub } from './ui/Hub';
+import { ArchiveOverlay, MissionDone, NewCard } from './ui/MissionUI';
 import { ProblemPanel, SceneGuard } from './ui/Problem';
 import { WorldIntro } from './ui/WorldIntro';
 
@@ -19,7 +22,7 @@ function hasWebGL(): boolean {
   }
 }
 
-const KEYS: Record<string, 'left' | 'right' | 'up' | 'down' | 'boost'> = {
+const KEYS: Record<string, 'left' | 'right' | 'up' | 'down' | 'boost' | 'scan'> = {
   ArrowLeft: 'left',
   KeyA: 'left',
   ArrowRight: 'right',
@@ -29,6 +32,7 @@ const KEYS: Record<string, 'left' | 'right' | 'up' | 'down' | 'boost'> = {
   ArrowDown: 'down',
   KeyS: 'down',
   Space: 'boost',
+  KeyE: 'scan',
 };
 
 /** Changes the address without loading the page again (so the browser's back button works). */
@@ -50,10 +54,58 @@ export default function App() {
   // A new attempt loads it again (after a file that could not be loaded).
   const GameCanvas = useMemo(() => lazy(() => import('./scene/GameCanvas')), [attempt]);
 
+  // Oyun Aşaması 4: the mission "İlk Damla" and the saved progress (only on this device)
+  const mission = ILK_DAMLA;
+  const [saved, setSaved] = useState(() => readProgress(deviceStore()));
+  const [step, setStep] = useState(0);
+  const [modal, setModal] = useState<null | { kind: 'card'; card: CardId } | { kind: 'archive' } | { kind: 'done' }>(null);
+  const stepRef = useRef(step);
+  stepRef.current = step;
+  const savedRef = useRef(saved);
+  savedRef.current = saved;
+  const found = useCallback((id: CardId) => !!saved.progress.archive[id], [saved]);
+  const missionDone = !!saved.progress.missions[missionKey(mission.world, mission.id)];
+
+  // the 3D scene stops while the game is paused, a window is open or something went wrong
+  useEffect(() => {
+    runtime.paused = paused || modal !== null || problem !== null;
+  }, [paused, modal, problem]);
+  // what the current step wants scanned
+  useEffect(() => {
+    runtime.want = playing ? kindOfStep(mission, step) : null;
+    runtime.scan = 0;
+  }, [playing, step, mission]);
+
+  const onScanned = useCallback(
+    (kind: TargetKind) => {
+      const s = stepRef.current;
+      const st = mission.steps[s];
+      if (!st || CARDS[st.card].kind !== kind) return;
+      runtime.paused = true;
+      runtime.want = null;
+      const date = new Date().toISOString();
+      let p = withCard(savedRef.current.progress, st.card, date);
+      if (s === mission.steps.length - 1) p = withMission(p, missionKey(mission.world, mission.id), date);
+      const store = deviceStore();
+      if (savedRef.current.readable) saveProgress(store, p);
+      setSaved({ progress: p, readable: savedRef.current.readable });
+      setStep(s + 1);
+      setModal({ kind: 'card', card: st.card });
+    },
+    [mission],
+  );
+  const closeCard = () => setModal(stepRef.current >= mission.steps.length ? { kind: 'done' } : null);
+  const eraseProgress = () => {
+    clearProgress(deviceStore());
+    setSaved(readProgress(deviceStore()));
+  };
+
   const stopGame = useCallback(() => {
     runtime.paused = false;
+    runtime.want = null;
     setPaused(false);
     setProblem(null);
+    setModal(null);
     gameAudio.suspend();
     resetRuntime();
     setPlaying(false);
@@ -97,11 +149,12 @@ export default function App() {
     setAuto(startState('medium'));
     setPaused(false);
     setProblem(null);
+    setModal(null);
+    setStep(firstStep(mission, (id) => !!savedRef.current.progress.archive[id]));
     setPlaying(true);
   };
 
   const pause = useCallback((on: boolean) => {
-    runtime.paused = on;
     setPaused(on);
     if (on) gameAudio.suspend();
     else gameAudio.resume();
@@ -111,6 +164,7 @@ export default function App() {
     runtime.paused = true;
     gameAudio.suspend();
     setPaused(false);
+    setModal(null);
     setProblem(p);
   }, []);
   const onLost = useCallback(() => report(problemOf('lost')), [report]);
@@ -120,7 +174,6 @@ export default function App() {
     setAuto(chooseByHand('low'));
     setProblem(null);
     setAttempt((a) => a + 1);
-    runtime.paused = false;
     gameAudio.resume();
   };
 
@@ -136,11 +189,12 @@ export default function App() {
     const down = (e: KeyboardEvent) => {
       const k = KEYS[e.code];
       if (!k) {
-        if ((e.code === 'Escape' || e.code === 'KeyP') && !problem) pause(!runtime.paused);
+        if ((e.code === 'Escape' || e.code === 'KeyP') && !problem && !modal) pause(!paused);
         return;
       }
       e.preventDefault();
       if (k === 'boost') input.boostKey = true;
+      else if (k === 'scan') input.scanKey = true;
       else held[k] = true;
       apply();
     };
@@ -148,6 +202,7 @@ export default function App() {
       const k = KEYS[e.code];
       if (!k) return;
       if (k === 'boost') input.boostKey = false;
+      else if (k === 'scan') input.scanKey = false;
       else held[k] = false;
       apply();
     };
@@ -157,7 +212,7 @@ export default function App() {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, [playing, pause, problem]);
+  }, [playing, pause, paused, problem, modal]);
 
   // a hidden tab pauses the game (and its sound)
   useEffect(() => {
@@ -169,22 +224,47 @@ export default function App() {
     return () => document.removeEventListener('visibilitychange', onHide);
   }, [playing, pause, problem]);
 
-  if (route.screen === 'hub') return <Hub grade={route.grade} onGrade={chooseGrade} onOpen={openWorld} />;
+  if (route.screen === 'hub') return <Hub grade={route.grade} onGrade={chooseGrade} onOpen={openWorld} progress={saved.progress} />;
   const world = route.world;
-  if (!playing) return <WorldIntro world={world} onStart={start} onBack={() => backToWorlds(world.grade)} webgl={webgl} />;
+  if (!playing)
+    return (
+      <WorldIntro
+        world={world}
+        onStart={start}
+        onBack={() => backToWorlds(world.grade)}
+        webgl={webgl}
+        mission={mission}
+        found={found}
+        done={missionDone}
+        readable={saved.readable}
+        onErase={eraseProgress}
+      />
+    );
+
+  const total = mission.steps.length;
+  const foundCount = mission.steps.filter((s) => found(s.card)).length;
+  const current = mission.steps[step];
+  const view: MissionView = current
+    ? { title: mission.name, task: current.task, hint: current.hint, step, found: foundCount, total, scanning: true }
+    : { title: `${mission.name} tamamlandı`, task: 'Damarda serbestçe dolaşabilirsin.', hint: NEXT_MISSION_NOTE, step, found: foundCount, total, scanning: false };
 
   return (
     <main className="play" data-testid="play-screen" data-world={world.id}>
       {!problem && (
         <SceneGuard key={attempt} onError={onError}>
           <Suspense fallback={<div className="loading">Damar yükleniyor…</div>}>
-            <GameCanvas quality={auto.quality} onLost={onLost} />
+            <GameCanvas quality={auto.quality} onLost={onLost} onScanned={onScanned} />
           </Suspense>
         </SceneGuard>
       )}
       <div className="vignette" aria-hidden="true" />
-      <Hud auto={auto} setAuto={setAuto} onPause={() => pause(true)} />
-      {paused && !problem && (
+      <Hud auto={auto} setAuto={setAuto} onPause={() => pause(true)} mission={view} onArchive={() => setModal({ kind: 'archive' })} />
+      {modal?.kind === 'card' && !problem && <NewCard id={modal.card} mission={mission} count={Math.min(step, total)} onClose={closeCard} />}
+      {modal?.kind === 'archive' && !problem && <ArchiveOverlay mission={mission} found={found} onClose={() => setModal(null)} />}
+      {modal?.kind === 'done' && !problem && (
+        <MissionDone mission={mission} note={NEXT_MISSION_NOTE} onContinue={() => setModal(null)} onIntro={stopGame} />
+      )}
+      {paused && !problem && !modal && (
         <div className="pause" data-testid="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
           <div className="pause-box">
             <h2 id="pause-title">Duraklatıldı</h2>

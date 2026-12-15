@@ -9,6 +9,19 @@ import { gameAudio } from '../audio/heartbeat';
 import { autoAdjust, chooseByHand, QUALITIES, QUALITY_NAMES, type AutoState } from '../game/quality';
 import { meter, runtime } from '../game/runtime';
 import { BoostButton, Stick } from './Stick';
+import { ScanButton } from './MissionUI';
+
+/** What the mission box shows (Oyun Aşaması 4). */
+export interface MissionView {
+  title: string;
+  task: string;
+  hint: string;
+  step: number;
+  found: number;
+  total: number;
+  /** A scan is wanted (the "Tara" button is shown). */
+  scanning: boolean;
+}
 
 const TICK_MS = 250;
 
@@ -22,12 +35,16 @@ export function Hud({
   auto,
   setAuto,
   onPause,
+  mission,
+  onArchive,
 }: {
   auto: AutoState;
   setAuto: (s: AutoState | ((s: AutoState) => AutoState)) => void;
   onPause: () => void;
+  mission: MissionView;
+  onArchive: () => void;
 }) {
-  const [stats, setStats] = useState({ now: 0, avg: 0, low: 0, seconds: 0, distance: 0, x: 0, y: 0, speed: 0 });
+  const [stats, setStats] = useState({ now: 0, avg: 0, low: 0, seconds: 0, distance: 0, x: 0, y: 0, speed: 0, scan: 0, ready: false, target: '', tdist: 0, tdx: 0, tdy: 0, talong: 0 });
   const [muted, setMuted] = useState(gameAudio.muted);
 
   useEffect(() => {
@@ -43,6 +60,13 @@ export function Hud({
         x: runtime.offsetX,
         y: runtime.offsetY,
         speed: runtime.speed,
+        scan: runtime.scan,
+        ready: runtime.scanReady,
+        target: runtime.target.active && runtime.target.kind ? runtime.target.kind : '',
+        tdist: runtime.target.dist,
+        tdx: runtime.target.dx,
+        tdy: runtime.target.dy,
+        talong: runtime.target.along,
       });
       ticks++;
       if (ticks % 2 === 0) {
@@ -62,11 +86,23 @@ export function Hud({
     <div className="hud">
       <div className="hud-place" data-testid="hud-place">
         <span className="heart" aria-hidden="true" />
-        <div>
-          <div className="hud-place-name">Mikro Dünya · Atardamar</div>
-          <div className="hud-place-note" data-testid="hud-sample">
-            11. sınıf Biyoloji · Deneme · henüz görev yok
+        <div className="hud-mission" data-testid="hud-mission">
+          <div className="hud-place-name">
+            {mission.title}
+            <span className="hud-count" data-testid="hud-count">
+              {' '}
+              · {mission.found}/{mission.total}
+            </span>
           </div>
+          <div className="hud-task" data-testid="hud-task">
+            {mission.task}
+          </div>
+          {mission.hint && (
+            <div className="hud-place-note" data-testid="hud-hint">
+              {mission.hint}
+            </div>
+          )}
+          <div className="hud-where">Mikro Dünya · Atardamar</div>
         </div>
       </div>
 
@@ -117,11 +153,15 @@ export function Hud({
           <button type="button" data-testid="button-pause" onClick={onPause}>
             Duraklat
           </button>
+          <button type="button" className="hud-archive" data-testid="button-archive" onClick={onArchive}>
+            Menti Arşivi · {mission.found}/{mission.total}
+          </button>
         </div>
       </div>
 
       <div className="controls">
         <Stick />
+        {mission.scanning && <ScanButton />}
         <BoostButton />
       </div>
 
@@ -135,6 +175,14 @@ export function Hud({
         data-quality={auto.quality}
         data-auto={String(auto.auto)}
         data-audio={String(gameAudio.started)}
+        data-step={mission.step}
+        data-scan={stats.scan.toFixed(2)}
+        data-ready={String(stats.ready)}
+        data-target={stats.target}
+        data-target-dist={stats.tdist.toFixed(2)}
+        data-target-along={stats.talong.toFixed(2)}
+        data-target-dx={stats.tdx.toFixed(2)}
+        data-target-dy={stats.tdy.toFixed(2)}
       />
     </div>
   );

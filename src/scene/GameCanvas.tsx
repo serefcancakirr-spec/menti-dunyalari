@@ -7,7 +7,9 @@ import { LOOK } from '../game/looks';
 import { QUALITY_SETTINGS, type Quality } from '../game/quality';
 import { meter, runtime } from '../game/runtime';
 import { createVessel } from '../game/vessel';
-import { RedCells, Specks, WhiteCells } from './BloodCells';
+import { Platelets, RedCells, Specks, WhiteCells } from './BloodCells';
+import { ScanDriver, TargetMarker } from './Mission3D';
+import type { TargetKind } from '../game/mission';
 import { Player } from './Player';
 import { Vessel } from './Vessel';
 
@@ -37,7 +39,7 @@ function ContextWatch({ onLost }: { onLost: () => void }) {
   return null;
 }
 
-export default function GameCanvas({ quality, onLost }: { quality: Quality; onLost: () => void }) {
+export default function GameCanvas({ quality, onLost, onScanned }: { quality: Quality; onLost: () => void; onScanned: (kind: TargetKind) => void }) {
   const vessel = useMemo(createVessel, []);
   const q = QUALITY_SETTINGS[quality];
   const dpr = Math.min(q.dpr, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
@@ -59,7 +61,10 @@ export default function GameCanvas({ quality, onLost }: { quality: Quality; onLo
       <Vessel vessel={vessel} segments={q.tubeSegments} radial={q.radialSegments} look={LOOK} />
       <RedCells key={`red-${q.redCells}`} vessel={vessel} count={q.redCells} look={LOOK} />
       <WhiteCells key={`white-${q.whiteCells}`} vessel={vessel} count={q.whiteCells} />
+      <Platelets key={`platelets-${q.platelets}`} vessel={vessel} count={q.platelets} />
       <Specks key={`specks-${q.specks}`} vessel={vessel} count={q.specks} />
+      <TargetMarker />
+      <ScanDriver onScanned={onScanned} />
       <Player vessel={vessel} look={LOOK} onBeat={(s) => gameAudio.beat(s)} />
       <Probe />
       {q.bloom && (
