@@ -36,8 +36,8 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 4: logic 48/48, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 53/53, pages-test 7/7. oyun4-test plays the whole mission with a test player (steers to the marked cell, holds E). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
+  `tests/browser` with Playwright and software WebGL). Expected after the Oyun Aşaması 4 fix: logic 49/49, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 54/54, pages-test 7/7. oyun4-test plays the whole mission with a test player (steers to the marked cell, holds E). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
   Needs a public repository and Settings → Pages → Source "GitHub Actions" (teacher chose the github.io address, no custom domain).
@@ -82,7 +82,11 @@ Reply in the language the teacher writes in (usually Turkish).
   (BİY.11.2.6): scan alyuvar → akyuvar → trombosit → plazma; a ring marks the nearest cell of the wanted kind, "Tara" (hold; E key)
   fills in 1.5 s within 3.2 units; each scan adds a Menti Arşivi card (the game stands still while it is open); the end shows Menti
   cheering, the summary (homeostazi) and the outcome code; then free roaming. Platelets added (24/40/70 by quality).
-  Built and tested, backup tag `backup/before-oyun-4` (local only).
+  Built and tested, backup tag `backup/before-oyun-4` (local only); merged into `main` (PR #4), deployed.
+  Fix after the tablet test (15 Dec 2026, teacher: "tara arkada kalıyor, süre uzun"): scan 0.8 s (`SCAN_SECONDS`), range 4.5
+  (`SCAN_RANGE`), a cell up to 5 units behind stays the target (`MARK_BEHIND`), a scan let go halfway empties in 2 s
+  (`SCAN_EMPTY_SECONDS`); while "Tara" is held near the marked cell (not with "Hızlan", not for plasma) Menti slows to that cell's
+  speed (`scanSpeed`, `runtime.slowed`, HUD `data-slowed`). Backup tag `backup/before-oyun-4-duzeltme` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves), then one world of another game type per grade, then the rest. Biology target: BİY.11.2.6, BİY.11.2.7
   (check the codes against the official list before writing missions).

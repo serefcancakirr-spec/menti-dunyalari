@@ -24,13 +24,15 @@ async function scanFor(page, kind, seconds = 150) {
   };
   let sawTarget = false;
   let sawReady = false;
+  let sawSlowed = false;
   try {
     while (Date.now() < end) {
-      if (await page.locator('[data-testid=new-card]').count()) return { ok: true, sawTarget, sawReady };
+      if (await page.locator('[data-testid=new-card]').count()) return { ok: true, sawTarget, sawReady, sawSlowed };
       const s = await state(page);
       const isTarget = s.target === kind;
       if (isTarget) sawTarget = true;
       if (s.ready === 'true') sawReady = true;
+      if (s.slowed === 'true') sawSlowed = true;
       const dx = isTarget ? Number(s.targetDx) : 0;
       const dy = isTarget ? Number(s.targetDy) : 0;
       await hold('ArrowRight', dx > 0.5);
@@ -40,7 +42,7 @@ async function scanFor(page, kind, seconds = 150) {
       await hold('KeyE', s.ready === 'true');
       await page.waitForTimeout(120);
     }
-    return { ok: false, sawTarget, sawReady };
+    return { ok: false, sawTarget, sawReady, sawSlowed };
   } finally {
     for (const k of Object.keys(held)) await hold(k, false);
   }
@@ -80,6 +82,7 @@ async function startGame(page) {
   check('mission box: "İlk Damla · 0/4", task "Bir alyuvar tara"', (await page.textContent('[data-testid=hud-count]')).includes('0/4') && (await page.textContent('[data-testid=hud-task]')) === 'Bir alyuvar tara');
   check('the "Tara" button is shown next to "Hızlan"', await page.locator('[data-testid=button-scan]').isVisible());
   let r = await scanFor(page, 'red', 90);
+  let slowedSeen = r.sawSlowed;
   check('a red blood cell is marked, can be reached and scanned', r.ok && r.sawTarget && r.sawReady, JSON.stringify(r));
   check('new card "Alyuvar" with the approved text', (await page.getAttribute('[data-testid=new-card]', 'data-card')) === 'alyuvar' && (await page.textContent('[data-testid=new-card]')).includes('hemoglobin'));
   let saved = await savedJson(page);
@@ -102,12 +105,15 @@ async function startGame(page) {
   // ---------- step 2: a white blood cell (near the wall) ----------
   r = await scanFor(page, 'white', 240);
   check('a white blood cell is marked; steering to it and scanning works', r.ok && r.sawTarget, JSON.stringify(r));
+  slowedSeen = slowedSeen || r.sawSlowed;
   check('new card "Akyuvar"', (await page.getAttribute('[data-testid=new-card]', 'data-card')) === 'akyuvar');
   await page.click('[data-testid=button-card-close]');
 
   // ---------- step 3: a platelet ----------
   r = await scanFor(page, 'platelet', 180);
   check('a platelet is marked and scanned', r.ok && r.sawTarget, JSON.stringify(r));
+  slowedSeen = slowedSeen || r.sawSlowed;
+  check('while "Tara" is held next to a marked cell, Menti slows down to its speed', slowedSeen);
   check('new card "Trombosit"', (await page.getAttribute('[data-testid=new-card]', 'data-card')) === 'trombosit');
   await page.click('[data-testid=button-card-close]');
   await page.waitForTimeout(800);

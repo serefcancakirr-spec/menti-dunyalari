@@ -82,17 +82,34 @@ export const ILK_DAMLA: Mission = {
 export const MISSIONS: Mission[] = [ILK_DAMLA];
 export const NEXT_MISSION_NOTE = 'Sıradaki görev: Dört Oda (yakında)';
 
-/** Seconds of holding "Tara" to finish a scan, distance (scene units) at which a target can be scanned. */
-export const SCAN_SECONDS = 1.5;
-export const SCAN_RANGE = 3.2;
+/**
+ * Seconds of holding "Tara" to finish a scan, distance (scene units) at which a target can be scanned.
+ * After the teacher's tablet test (15 Dec 2026: "tara arkada kalıyor, tara süresi uzun") the scan is
+ * shorter, reaches further, Menti slows down to the target's speed while scanning, and a scan that
+ * stops halfway empties slowly (was 1.5 s, 3.2 units, 2 units behind, emptied 4× faster).
+ */
+export const SCAN_SECONDS = 0.8;
+export const SCAN_RANGE = 4.5;
+/** A scan that stops halfway empties in this many seconds (a new press goes on from there). */
+export const SCAN_EMPTY_SECONDS = 2;
 /** A target is marked with a ring from this far ahead. */
 export const MARK_AHEAD = 32;
-export const MARK_BEHIND = 2;
+export const MARK_BEHIND = 5;
 
-/** Scan progress 0–1: fills while held near a target, empties quickly when let go or out of range. */
+/** Scan progress 0–1: fills while held near a target, empties slowly when let go or out of range. */
 export function scanProgress(p: number, active: boolean, dt: number): number {
   const step = Math.min(Math.max(dt, 0), 0.25);
-  return active ? Math.min(1, p + step / SCAN_SECONDS) : Math.max(0, p - step * 2);
+  return active ? Math.min(1, p + step / SCAN_SECONDS) : Math.max(0, p - step / SCAN_EMPTY_SECONDS);
+}
+
+/**
+ * Menti's speed: while "Tara" is held with a target close enough (and "Hızlan" is not held), Menti swims
+ * as fast as the target, so it does not fall behind. `cellFlow` = the target's share of the flow speed
+ * (red blood cells 0.78–1, white blood cells 0.45–0.6). Plasma needs no slowing down.
+ */
+export function scanSpeed(normal: number, flow: number, o: { holding: boolean; boosting: boolean; inRange: boolean; kind: TargetKind | null; cellFlow: number }): number {
+  if (!o.holding || o.boosting || !o.inRange || !o.kind || o.kind === 'plasma') return normal;
+  return Math.min(normal, flow * o.cellFlow);
 }
 
 /**

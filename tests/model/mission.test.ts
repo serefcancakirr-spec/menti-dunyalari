@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CARDS, firstStep, ILK_DAMLA, kindOfStep, MISSIONS, SCAN_RANGE, SCAN_SECONDS, scanProgress, targetDistance } from '../../src/game/mission';
+import { CARDS, firstStep, ILK_DAMLA, kindOfStep, MISSIONS, SCAN_RANGE, SCAN_SECONDS, scanProgress, scanSpeed, targetDistance } from '../../src/game/mission';
 
 test('"İlk Damla": the four parts of blood in order, one card each, in the 11th grade Biology world', () => {
   assert.equal(ILK_DAMLA.world, '11-biyoloji');
@@ -31,23 +31,40 @@ test('the outcome code and its text are the official ones (11th grade Biology fr
   for (const m of MISSIONS) assert.ok(!JSON.stringify(m).includes('onaylı'));
 });
 
-test('scanning: fills in 1.5 s of holding near a target, empties when let go', () => {
+test('scanning (after the tablet test): fills in 0.8 s of holding near a target, empties slowly', () => {
+  assert.equal(SCAN_SECONDS, 0.8);
   let p = 0;
-  for (let i = 0; i < 14; i++) p = scanProgress(p, true, 0.1);
+  for (let i = 0; i < 7; i++) p = scanProgress(p, true, 0.1);
   assert.ok(p < 1);
   p = scanProgress(p, true, 0.1);
-  assert.ok(Math.abs(p - 1) < 1e-9 && SCAN_SECONDS === 1.5);
-  assert.ok(scanProgress(0.5, false, 0.1) < 0.5);
-  assert.equal(scanProgress(0.1, false, 0.2), 0);
+  assert.ok(Math.abs(p - 1) < 1e-9);
+  // let go halfway: after half a second three quarters are still there, a new press goes on from there
+  const half = scanProgress(scanProgress(0.5, false, 0.25), false, 0.25);
+  assert.ok(Math.abs(half - 0.25) < 1e-9);
+  assert.equal(scanProgress(1, false, 0.25), 0.875);
+  assert.equal(scanProgress(0.1, false, 0.25), 0);
   // a very slow frame counts at most a quarter of a second
-  assert.ok(Math.abs(scanProgress(0, true, 5) - 0.25 / 1.5) < 1e-9);
+  assert.ok(Math.abs(scanProgress(0, true, 5) - 0.25 / 0.8) < 1e-9);
 });
 
-test('a cell can be the target from far ahead until just behind; scanning needs it close', () => {
+test('a cell can be the target from far ahead until a little behind; scanning reaches 4.5 units', () => {
   assert.equal(targetDistance(40, 0, 0), null);
-  assert.equal(targetDistance(-3, 0, 0), null);
+  assert.equal(targetDistance(-6, 0, 0), null);
+  assert.equal(targetDistance(-4, 0, 0), 4);
   assert.equal(targetDistance(3, 4, 0), 5);
-  assert.ok(targetDistance(2, 1.5, 1)! <= SCAN_RANGE);
+  assert.equal(SCAN_RANGE, 4.5);
+  assert.ok(targetDistance(-3, 2.5, 1.5)! <= SCAN_RANGE);
+});
+
+test('while scanning a close target Menti swims at its speed; "Hızlan" and plasma are not slowed', () => {
+  const base = { holding: true, boosting: false, inRange: true, kind: 'white' as const, cellFlow: 0.5 };
+  assert.equal(scanSpeed(6.75, 5, base), 2.5);
+  assert.equal(scanSpeed(6.75, 5, { ...base, holding: false }), 6.75);
+  assert.equal(scanSpeed(11.5, 5, { ...base, boosting: true }), 11.5);
+  assert.equal(scanSpeed(6.75, 5, { ...base, inRange: false }), 6.75); // far away: Menti still catches up
+  assert.equal(scanSpeed(6.75, 5, { ...base, kind: 'plasma' }), 6.75);
+  assert.equal(scanSpeed(6.75, 5, { ...base, kind: null }), 6.75);
+  assert.equal(scanSpeed(6.75, 5, { ...base, kind: 'red', cellFlow: 0.9 }), 4.5);
 });
 
 test('a mission goes on from the first card not found yet; all found = play again from the start', () => {

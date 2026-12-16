@@ -120,7 +120,7 @@ function makeCells(count: number, seed: number, near: (r: () => number) => numbe
 function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<InstancedMesh | null>, kind: TargetKind) {
   const frame = useMemo(makeFrame, []);
   const pos = useMemo(() => new Vector3(), []);
-  const keep = useMemo(() => ({ pos: new Vector3(), best: new Vector3(), along: 0, dx: 0, dy: 0, d: 0, bAlong: 0, bdx: 0, bdy: 0, bd: 0 }), []);
+  const keep = useMemo(() => ({ pos: new Vector3(), best: new Vector3(), along: 0, dx: 0, dy: 0, d: 0, flow: 1, bAlong: 0, bdx: 0, bdy: 0, bd: 0, bFlow: 1 }), []);
   const q = useMemo(() => new Quaternion(), []);
   const m = useMemo(() => new Matrix4(), []);
   const one = useMemo(() => new Vector3(1, 1, 1), []);
@@ -158,12 +158,12 @@ function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<Inst
           if (i === current) {
             currentOk = true;
             keep.pos.copy(pos);
-            Object.assign(keep, { along: rel2, dx, dy, d });
+            Object.assign(keep, { along: rel2, dx, dy, d, flow: c.flow });
           }
           if (best < 0 || d < keep.bd) {
             best = i;
             keep.best.copy(pos);
-            Object.assign(keep, { bAlong: rel2, bdx: dx, bdy: dy, bd: d });
+            Object.assign(keep, { bAlong: rel2, bdx: dx, bdy: dy, bd: d, bFlow: c.flow });
           }
         }
       }
@@ -177,9 +177,9 @@ function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<Inst
       return;
     }
     if (currentOk) {
-      Object.assign(t, { active: true, kind, index: current, x: keep.pos.x, y: keep.pos.y, z: keep.pos.z, along: keep.along, dx: keep.dx, dy: keep.dy, dist: keep.d });
+      Object.assign(t, { active: true, kind, index: current, x: keep.pos.x, y: keep.pos.y, z: keep.pos.z, along: keep.along, dx: keep.dx, dy: keep.dy, dist: keep.d, flow: keep.flow });
     } else if (best >= 0) {
-      Object.assign(t, { active: true, kind, index: best, x: keep.best.x, y: keep.best.y, z: keep.best.z, along: keep.bAlong, dx: keep.bdx, dy: keep.bdy, dist: keep.bd });
+      Object.assign(t, { active: true, kind, index: best, x: keep.best.x, y: keep.best.y, z: keep.best.z, along: keep.bAlong, dx: keep.bdx, dy: keep.bdy, dist: keep.bd, flow: keep.bFlow });
     } else {
       Object.assign(t, { active: false, kind, index: -1 });
     }
