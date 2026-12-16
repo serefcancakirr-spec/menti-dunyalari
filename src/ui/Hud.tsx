@@ -44,7 +44,7 @@ export function Hud({
   mission: MissionView;
   onArchive: () => void;
 }) {
-  const [stats, setStats] = useState({ now: 0, avg: 0, low: 0, seconds: 0, distance: 0, x: 0, y: 0, speed: 0, scan: 0, ready: false, target: '', tdist: 0, tdx: 0, tdy: 0, talong: 0 });
+  const [stats, setStats] = useState({ now: 0, avg: 0, low: 0, seconds: 0, distance: 0, x: 0, y: 0, speed: 0, scan: 0, ready: false, slowed: false, target: '', tdist: 0, tdx: 0, tdy: 0, talong: 0 });
   const [muted, setMuted] = useState(gameAudio.muted);
 
   useEffect(() => {
@@ -62,6 +62,7 @@ export function Hud({
         speed: runtime.speed,
         scan: runtime.scan,
         ready: runtime.scanReady,
+        slowed: runtime.slowed,
         target: runtime.target.active && runtime.target.kind ? runtime.target.kind : '',
         tdist: runtime.target.dist,
         tdx: runtime.target.dx,
@@ -178,6 +179,7 @@ export function Hud({
         data-step={mission.step}
         data-scan={stats.scan.toFixed(2)}
         data-ready={String(stats.ready)}
+        data-slowed={String(stats.slowed)}
         data-target={stats.target}
         data-target-dist={stats.tdist.toFixed(2)}
         data-target-along={stats.talong.toFixed(2)}

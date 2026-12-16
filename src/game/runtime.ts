@@ -40,7 +40,9 @@ export const runtime = {
   scan: 0,
   scanReady: false,
   /** The marked target: its place in the 3D world and in vessel terms (along/x/y relative to the capsule). */
-  target: { active: false, kind: null as TargetKind | null, index: -1, x: 0, y: 0, z: 0, along: 0, dx: 0, dy: 0, dist: 0 },
+  target: { active: false, kind: null as TargetKind | null, index: -1, x: 0, y: 0, z: 0, along: 0, dx: 0, dy: 0, dist: 0, flow: 1 },
+  /** Menti swims at the target's speed while scanning it. */
+  slowed: false,
 };
 
 export const meter = new FpsMeter(10);

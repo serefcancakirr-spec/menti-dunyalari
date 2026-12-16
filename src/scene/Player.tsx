@@ -7,9 +7,10 @@
 import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Group, Matrix4, PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
-import { beatPhase, capsuleSpeed, crossed, DUB_AT, LUB_AT, pulse } from '../game/flow';
+import { beatPhase, capsuleSpeed, crossed, DUB_AT, flowSpeed, LUB_AT, pulse } from '../game/flow';
+import { SCAN_RANGE, scanSpeed } from '../game/mission';
 import { cameraPlace } from '../game/avoid';
-import { boosting, runtime, steering } from '../game/runtime';
+import { boosting, input, runtime, steering } from '../game/runtime';
 import { clampOffset, frameAt, makeFrame, type Vessel } from '../game/vessel';
 import type { Look } from '../game/looks';
 import { MentiCapsule } from './MentiCapsule';
@@ -47,6 +48,7 @@ export function Player({
       vx: 0,
       vy: 0,
       first: true,
+      slowing: false,
     }),
     [],
   );
@@ -63,7 +65,19 @@ export function Player({
 
     // forward with the flow
     const boost = boosting();
-    runtime.speed = capsuleSpeed(runtime.phase, boost);
+    // while scanning a nearby cell Menti slows down to its speed (Oyun Aşaması 4 fix), smoothly
+    const t = runtime.target;
+    const normal = capsuleSpeed(runtime.phase, boost);
+    const wanted = scanSpeed(normal, flowSpeed(runtime.phase), {
+      holding: input.scanTouch || input.scanKey,
+      boosting: boost,
+      inRange: t.active && t.kind === runtime.want && t.dist <= SCAN_RANGE,
+      kind: runtime.want,
+      cellFlow: t.flow,
+    });
+    runtime.slowed = wanted < normal;
+    runtime.speed = runtime.slowed || tmp.slowing ? runtime.speed + (wanted - runtime.speed) * (1 - Math.exp(-dt * 8)) : normal;
+    tmp.slowing = runtime.slowed || Math.abs(runtime.speed - normal) > 0.05;
     runtime.distance += runtime.speed * dt;
 
     // steering inside the tube (smoothed so it feels like a vehicle)
