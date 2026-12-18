@@ -16,7 +16,7 @@ const URL = process.argv[2];
   await page.click('[data-testid=button-grade-11]');
   await page.click('[data-testid=world-11-biyoloji]');
   check('the world opens with its address', page.url().endsWith('/menti-dunyalari/?dunya=11-biyoloji'));
-  await page.click('[data-testid=button-start]');
+  await page.click('[data-testid=mission-ilk-damla] [data-testid=button-start]');
   await page.waitForSelector('[data-testid=game-canvas] canvas', { timeout: 30000 });
   await page.waitForTimeout(2500);
   check('the 3D part loads from the sub-folder', Number(await page.getAttribute('[data-testid=game-state]', 'data-distance')) > 0);

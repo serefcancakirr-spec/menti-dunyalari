@@ -2,7 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CARDS, firstStep, ILK_DAMLA, kindOfStep, MISSIONS, SCAN_RANGE, SCAN_SECONDS, scanProgress, scanSpeed, targetDistance } from '../../src/game/mission';
+import { createHeart } from '../../src/game/heart';
+import { CARDS, DORT_ODA, firstStep, goalReached, HEART_NOTES, ILK_DAMLA, kindOfStep, missionById, MISSIONS, SCAN_RANGE, SCAN_SECONDS, scanProgress, scanSpeed, targetDistance } from '../../src/game/mission';
 
 test('"İlk Damla": the four parts of blood in order, one card each, in the 11th grade Biology world', () => {
   assert.equal(ILK_DAMLA.world, '11-biyoloji');
@@ -10,7 +11,10 @@ test('"İlk Damla": the four parts of blood in order, one card each, in the 11th
   assert.deepEqual(ILK_DAMLA.steps.map((s) => s.card), ['alyuvar', 'akyuvar', 'trombosit', 'plazma']);
   assert.deepEqual(ILK_DAMLA.steps.map((_, i) => kindOfStep(ILK_DAMLA, i)), ['red', 'white', 'platelet', 'plasma']);
   assert.equal(kindOfStep(ILK_DAMLA, 4), null);
-  assert.deepEqual(MISSIONS.map((m) => m.id), ['ilk-damla']);
+  assert.deepEqual(MISSIONS.map((m) => m.id), ['ilk-damla', 'dort-oda']);
+  assert.equal(missionById('dort-oda'), DORT_ODA);
+  assert.equal(ILK_DAMLA.scene, 'vessel');
+  assert.equal(ILK_DAMLA.next, 'Sıradaki görev: Dört Oda');
   for (const s of ILK_DAMLA.steps) assert.ok(s.task.length > 5 && s.hint.length > 20);
 });
 
@@ -71,4 +75,53 @@ test('a mission goes on from the first card not found yet; all found = play agai
   assert.equal(firstStep(ILK_DAMLA, () => false), 0);
   assert.equal(firstStep(ILK_DAMLA, (id) => id === 'alyuvar' || id === 'akyuvar'), 2);
   assert.equal(firstStep(ILK_DAMLA, () => true), 0);
+});
+
+test('"Dört Oda": the blood\'s way through the four rooms of the heart, one card each, then the valves', () => {
+  assert.equal(DORT_ODA.world, '11-biyoloji');
+  assert.equal(DORT_ODA.number, 2);
+  assert.equal(DORT_ODA.scene, 'heart');
+  assert.equal(DORT_ODA.question, 'Kan kalpte hangi yolu izler?');
+  assert.equal(DORT_ODA.outcome.code, 'BİY.11.2.6');
+  assert.deepEqual(DORT_ODA.steps.map((s) => s.card), ['sag-kulakcik', 'sag-karincik', 'sol-kulakcik', 'sol-karincik', 'kapakciklar']);
+  assert.deepEqual(
+    DORT_ODA.steps.map((s) => s.goal),
+    [{ enter: 'sag-kulakcik' }, { enter: 'sag-karincik' }, { enter: 'sol-kulakcik' }, { enter: 'sol-karincik' }, { pass: 'lv-ao' }],
+  );
+  // every goal exists in the heart; no step wants a scan
+  const heart = createHeart();
+  const exits = Object.values(heart.rooms).flatMap((r) => r.exits.map((e) => e.id));
+  for (const s of DORT_ODA.steps) {
+    const g = s.goal!;
+    assert.ok('enter' in g ? !!heart.rooms[g.enter] : exits.includes(g.pass));
+  }
+  assert.deepEqual(DORT_ODA.steps.map((_, i) => kindOfStep(DORT_ODA, i)), [null, null, null, null, null]);
+  for (const s of DORT_ODA.steps) assert.ok(s.task.length > 5 && s.hint.length > 20);
+  assert.ok(DORT_ODA.summary.includes('Küçük dolaşım') && DORT_ODA.summary.includes('Büyük dolaşım') && DORT_ODA.summary.includes('homeostazi'));
+});
+
+test('heart card texts are the ones the teacher approved (16 Dec 2026)', () => {
+  assert.equal(CARDS['sag-kulakcik'].text, 'Vücuttan dönen oksijeni az kan, üst ve alt ana toplardamarlarla buraya gelir.');
+  assert.equal(CARDS['sag-karincik'].text, 'Kanı akciğer atardamarıyla akciğerlere pompalar. Akciğerde kan oksijen alır, karbondioksit verir (küçük dolaşım).');
+  assert.equal(CARDS['sol-kulakcik'].text, 'Akciğerlerden gelen oksijence zengin kan, akciğer toplardamarlarıyla buraya gelir.');
+  assert.equal(CARDS['sol-karincik'].text, 'Kanı aort ile bütün vücuda pompalar (büyük dolaşım). Duvarı kalbin en kalın duvarıdır.');
+  assert.equal(CARDS.kapakciklar.text, 'Kulakçık ile karıncık arasında ve karıncıkların çıkışında bulunur. Kanın tek yönde akmasını sağlar.');
+  assert.equal(
+    HEART_NOTES.sound,
+    "Duyduğun 'lüp-dup' sesi kapakçıkların kapanma sesidir: 'lüp'te kulakçık ile karıncık arasındaki kapakçıklar, 'dup'ta atardamar kapakçıkları kapanır.",
+  );
+  // card ids are unique across the missions (one archive for the world)
+  const ids = MISSIONS.flatMap((m) => m.steps.map((s) => s.card));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('a heart step is done only by entering its room or passing its exit', () => {
+  const [enterRa, , , , passAorta] = DORT_ODA.steps;
+  assert.ok(goalReached(enterRa, { type: 'enter', room: 'sag-kulakcik' }));
+  assert.ok(!goalReached(enterRa, { type: 'enter', room: 'sag-karincik' }));
+  assert.ok(!goalReached(enterRa, { type: 'pass', exitId: 'ra-rv' }));
+  assert.ok(goalReached(passAorta, { type: 'pass', exitId: 'lv-ao' }));
+  assert.ok(!goalReached(passAorta, { type: 'wrong', exitId: 'lv-pa' }));
+  assert.ok(!goalReached(ILK_DAMLA.steps[0], { type: 'enter', room: 'sag-kulakcik' }));
+  assert.ok(!goalReached(undefined, { type: 'enter', room: 'sag-kulakcik' }));
 });

@@ -43,6 +43,13 @@ export const runtime = {
   target: { active: false, kind: null as TargetKind | null, index: -1, x: 0, y: 0, z: 0, along: 0, dx: 0, dy: 0, dist: 0, flow: 1 },
   /** Menti swims at the target's speed while scanning it. */
   slowed: false,
+  /** Oyun Aşaması 5 (the heart): Menti's place on the blood's flow line and in the 3D world. */
+  flowG: 0,
+  /** The room whose signposts are shown ('' = none). */
+  heartRoom: '',
+  /** Oyun Aşaması 5: where Menti is in the heart and the way to the exits (for the screen and the tests). */
+  heart: { piece: '', atWall: false, exit: '', valve: 0, wantDx: 0, wantDy: 0, wrongDx: 0, wrongDy: 0, oxygen: 0 },
+  menti: { x: 0, y: 0, z: 0 },
 };
 
 export const meter = new FpsMeter(10);
@@ -50,6 +57,8 @@ export const meter = new FpsMeter(10);
 export function resetRuntime(): void {
   Object.assign(runtime, { started: false, paused: false, time: 0, distance: 0, offsetX: 0, offsetY: 0, speed: 0, atWall: false, phase: 0, camAlong: 2.3, camX: 0.5, camY: 0.15, scan: 0, scanReady: false });
   Object.assign(runtime.target, { active: false, kind: null, index: -1, dist: 0 });
+  Object.assign(runtime, { flowG: 0, heartRoom: '' });
+  Object.assign(runtime.heart, { piece: '', atWall: false, exit: '', valve: 0, wantDx: 0, wantDy: 0, wrongDx: 0, wrongDy: 0, oxygen: 0 });
   Object.assign(input, { stickX: 0, stickY: 0, keyX: 0, keyY: 0, boostTouch: false, boostKey: false, scanTouch: false, scanKey: false });
   meter.reset();
 }

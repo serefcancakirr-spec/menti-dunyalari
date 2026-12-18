@@ -6,13 +6,16 @@
  * Never write "MEB onaylı".
  */
 
+import type { RoomId } from './heart';
+
 /** What can be scanned: a cell type in the vessel, or the liquid itself. */
 export type TargetKind = 'red' | 'white' | 'platelet' | 'plasma';
-export type CardId = 'alyuvar' | 'akyuvar' | 'trombosit' | 'plazma';
+export type CardId = 'alyuvar' | 'akyuvar' | 'trombosit' | 'plazma' | 'sag-kulakcik' | 'sag-karincik' | 'sol-kulakcik' | 'sol-karincik' | 'kapakciklar';
 
 export interface ArchiveCard {
   id: CardId;
-  kind: TargetKind;
+  /** Scan cards (İlk Damla): what is scanned. Heart cards (Dört Oda) are found by swimming there. */
+  kind?: TargetKind;
   name: string;
   text: string;
 }
@@ -42,12 +45,40 @@ export const CARDS: Record<CardId, ArchiveCard> = {
     name: 'Plazma',
     text: 'Kanın sıvı kısmıdır, büyük bölümü sudur. Besinleri, hormonları, atıkları ve ısıyı taşır.',
   },
+  // Oyun Aşaması 5 "Dört Oda": card texts approved by the teacher (16 Dec 2026); a Biology teacher's check is welcome
+  'sag-kulakcik': {
+    id: 'sag-kulakcik',
+    name: 'Sağ kulakçık',
+    text: 'Vücuttan dönen oksijeni az kan, üst ve alt ana toplardamarlarla buraya gelir.',
+  },
+  'sag-karincik': {
+    id: 'sag-karincik',
+    name: 'Sağ karıncık',
+    text: 'Kanı akciğer atardamarıyla akciğerlere pompalar. Akciğerde kan oksijen alır, karbondioksit verir (küçük dolaşım).',
+  },
+  'sol-kulakcik': {
+    id: 'sol-kulakcik',
+    name: 'Sol kulakçık',
+    text: 'Akciğerlerden gelen oksijence zengin kan, akciğer toplardamarlarıyla buraya gelir.',
+  },
+  'sol-karincik': {
+    id: 'sol-karincik',
+    name: 'Sol karıncık',
+    text: 'Kanı aort ile bütün vücuda pompalar (büyük dolaşım). Duvarı kalbin en kalın duvarıdır.',
+  },
+  kapakciklar: {
+    id: 'kapakciklar',
+    name: 'Kapakçıklar',
+    text: 'Kulakçık ile karıncık arasında ve karıncıkların çıkışında bulunur. Kanın tek yönde akmasını sağlar.',
+  },
 };
 
 export interface MissionStep {
   card: CardId;
   task: string;
   hint: string;
+  /** Dört Oda: the step is done when Menti enters this room or passes this exit (İlk Damla: by scanning). */
+  goal?: { enter: RoomId } | { pass: string };
 }
 
 export interface Mission {
@@ -59,6 +90,14 @@ export interface Mission {
   outcome: { code: string; text: string };
   steps: MissionStep[];
   summary: string;
+  /** Which 3D world: the blood vessel (İlk Damla) or the heart (Dört Oda). */
+  scene: 'vessel' | 'heart';
+  /** Shown under the mission box ("Mikro Dünya · …"). */
+  place: string;
+  /** Shown on the start screen. */
+  lead: string;
+  /** Shown at the end of the mission and while roaming afterwards. */
+  next: string;
 }
 
 export const ILK_DAMLA: Mission = {
@@ -76,11 +115,64 @@ export const ILK_DAMLA: Mission = {
   ],
   summary:
     'Kan; oksijeni, besinleri ve ısıyı her hücreye taşır, mikroplara karşı savunur, yarayı kapatır. Böylece vücudun iç dengesi (homeostazi) korunur.',
+  scene: 'vessel',
+  place: 'Atardamar',
+  lead: 'Menti küçüldü ve bir kan damarının içine girdi.',
+  next: 'Sıradaki görev: Dört Oda',
 };
 
-/** The world's missions in order (Oyun Aşaması 5 adds "Dört Oda"). */
-export const MISSIONS: Mission[] = [ILK_DAMLA];
-export const NEXT_MISSION_NOTE = 'Sıradaki görev: Dört Oda (yakında)';
+/**
+ * Oyun Aşaması 5 (plan, card texts and sample pictures approved 16 Dec 2026): Menti swims into the heart
+ * and finds the blood's way through the four chambers; the right exits have valves that open with the
+ * heartbeat (Menti waits at a closed one), the wrong exits are closed walls with a short explanation.
+ */
+export const DORT_ODA: Mission = {
+  id: 'dort-oda',
+  world: '11-biyoloji',
+  number: 2,
+  name: 'Dört Oda',
+  question: 'Kan kalpte hangi yolu izler?',
+  outcome: ILK_DAMLA.outcome,
+  steps: [
+    { card: 'sag-kulakcik', task: 'Kalbe gir', hint: 'Kan vücuttan ana toplardamarla kalbe döner. Akışla ilerle.', goal: { enter: 'sag-kulakcik' } },
+    {
+      card: 'sag-karincik',
+      task: 'Kanı karıncığa geçir',
+      hint: 'Tabelalara bak ve doğru çıkışa yönel. Kapakçık kalp atışıyla açılınca geçersin.',
+      goal: { enter: 'sag-karincik' },
+    },
+    {
+      card: 'sol-kulakcik',
+      task: 'Kanı oksijen alacağı yere gönder',
+      hint: 'Kan oksijeni akciğerlerde alır. Hangi damar akciğerlere gider?',
+      goal: { enter: 'sol-kulakcik' },
+    },
+    { card: 'sol-karincik', task: 'Kanı karıncığa geçir', hint: 'Kulakçıktaki kan aynı taraftaki karıncığa geçer.', goal: { enter: 'sol-karincik' } },
+    { card: 'kapakciklar', task: 'Kanı bütün vücuda gönder', hint: 'Bütün vücuda giden en büyük atardamarı bul.', goal: { pass: 'lv-ao' } },
+  ],
+  summary:
+    'Küçük dolaşım: sağ karıncık → akciğer atardamarı → akciğerler → akciğer toplardamarları → sol kulakçık. Büyük dolaşım: sol karıncık → aort → vücut → ana toplardamarlar → sağ kulakçık. Kapakçıklar kanın tek yönde akmasını sağlar; böylece hücrelere oksijen düzenli ulaşır ve iç denge (homeostazi) korunur.',
+  scene: 'heart',
+  place: 'Kalp',
+  lead: 'Menti kan akışıyla kalbe giriyor.',
+  next: 'Sıradaki görev: yakında',
+};
+
+/** The world's missions in order. */
+export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA];
+export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
+
+/** Short messages Menti shows in the heart (Oyun Aşaması 5). The heart sound note was approved on 16 Dec 2026. */
+export const HEART_NOTES = {
+  start: 'Ana toplardamardasın: vücuttan dönen kan oksijeni az olduğu için koyu kırmızı. Akışla kalbe ilerle.',
+  sound:
+    "Duyduğun 'lüp-dup' sesi kapakçıkların kapanma sesidir: 'lüp'te kulakçık ile karıncık arasındaki kapakçıklar, 'dup'ta atardamar kapakçıkları kapanır.",
+  wait: 'Kapakçık kapalı. Kalp atışıyla açılınca geçeceksin.',
+  wall: 'Burada çıkış yok. Tabelalara bak ve bir çıkışa yönel.',
+  lung: 'Akciğerdesin: kan burada oksijen alıyor, rengi açılıyor.',
+  body: 'Vücut dokularındasın: kan hücrelere oksijen bırakıyor, rengi koyulaşıyor.',
+  passed: (valve: string) => `${valve} geçildi.`,
+};
 
 /**
  * Seconds of holding "Tara" to finish a scan, distance (scene units) at which a target can be scanned.
@@ -129,5 +221,12 @@ export function firstStep(m: Mission, found: (id: CardId) => boolean): number {
 
 export function kindOfStep(m: Mission, step: number): TargetKind | null {
   const s = m.steps[step];
-  return s ? CARDS[s.card].kind : null;
+  return s && !s.goal ? (CARDS[s.card].kind ?? null) : null;
+}
+
+/** Dört Oda: does this heart event finish the step? */
+export function goalReached(step: MissionStep | undefined, e: { type: string; room?: RoomId; exitId?: string }): boolean {
+  if (!step?.goal) return false;
+  if ('enter' in step.goal) return e.type === 'enter' && e.room === step.goal.enter;
+  return e.type === 'pass' && e.exitId === step.goal.pass;
 }

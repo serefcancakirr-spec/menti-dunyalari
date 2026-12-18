@@ -49,7 +49,7 @@ async function scanFor(page, kind, seconds = 150) {
 }
 
 async function startGame(page) {
-  await page.click('[data-testid=button-start]');
+  await page.click('[data-testid=mission-ilk-damla] [data-testid=button-start]');
   await page.waitForSelector('[data-testid=game-canvas] canvas', { timeout: 30000 });
   // low quality by hand: the test machine draws without a graphics card
   await page.click('[data-testid=button-quality-low]');
@@ -69,13 +69,13 @@ async function startGame(page) {
   // ---------- before playing ----------
   await page.goto(URL + '?sinif=11');
   await page.waitForSelector('[data-testid=hub-screen]');
-  check('worlds screen: Biology shows "1 görev · 0 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('1 görev · 0 tamamlandı'));
+  check('worlds screen: Biology shows "2 görev · 0 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('2 görev · 0 tamamlandı'));
   await page.click('[data-testid=world-11-biyoloji]');
-  const card = await page.textContent('[data-testid=mission-card]');
+  const card = await page.textContent('[data-testid=mission-ilk-damla]');
   check('world start screen: mission 1 "İlk Damla: Kanın içinde ne var?", new', card.includes('Görev 1') && card.includes('İlk Damla: Kanın içinde ne var?') && card.includes('Yeni görev'));
-  check('the official outcome code is shown', (await page.textContent('[data-testid=mission-outcome]')) === 'Öğrenme çıktısı: BİY.11.2.6');
+  check('the official outcome code is shown', (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=mission-outcome]')) === 'Öğrenme çıktısı: BİY.11.2.6');
   check('nothing written by a visit; no "İlerlememi sil" while nothing is saved', (await page.evaluate(() => localStorage.length)) === 0 && (await page.locator('[data-testid=button-erase]').count()) === 0);
-  check('"Başla" starts the mission', (await page.textContent('[data-testid=button-start]')) === 'Başla');
+  check('"Başla" starts the mission', (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=button-start]')) === 'Başla');
 
   // ---------- step 1: a red blood cell ----------
   await startGame(page);
@@ -98,7 +98,7 @@ async function startGame(page) {
   // leaving and coming back keeps the found card
   await page.click('[data-testid=button-pause]');
   await page.click('[data-testid=button-title]');
-  check('start screen after leaving: "1/4 kart bulundu", "Göreve devam et"', (await page.textContent('[data-testid=mission-status]')) === '1/4 kart bulundu' && (await page.textContent('[data-testid=button-start]')) === 'Göreve devam et');
+  check('start screen after leaving: "1/4 kart bulundu", "Göreve devam et"', (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=mission-status]')) === '1/4 kart bulundu' && (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=button-start]')) === 'Göreve devam et');
   await startGame(page);
   check('the mission goes on with the white blood cell', (await page.textContent('[data-testid=hud-task]')) === 'Bir akyuvar bul ve tara');
 
@@ -145,11 +145,11 @@ async function startGame(page) {
 
   // ---------- after a refresh ----------
   await page.goto(URL + '?sinif=11');
-  check('after a refresh the worlds screen shows "1 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('1 görev · 1 tamamlandı'));
+  check('after a refresh the worlds screen shows "1 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('2 görev · 1 tamamlandı'));
   await page.click('[data-testid=world-11-biyoloji]');
-  check('start screen: "Tamamlandı", "Görevi yeniden oyna", archive 4/4', (await page.textContent('[data-testid=mission-status]')) === 'Tamamlandı' && (await page.textContent('[data-testid=button-start]')) === 'Görevi yeniden oyna' && (await page.textContent('[data-testid=intro-archive] summary')).includes('4/4'));
-  await page.click('[data-testid=intro-archive] summary');
-  check('the archive can be read on the start screen', (await page.locator('[data-testid=intro-archive] .is-found').count()) === 4);
+  check('start screen: "Tamamlandı", "Görevi yeniden oyna", archive 4/4', (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=mission-status]')) === 'Tamamlandı' && (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=button-start]')) === 'Görevi yeniden oyna' && (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=intro-archive] summary')).includes('4/4'));
+  await page.click('[data-testid=mission-ilk-damla] [data-testid=intro-archive] summary');
+  check('the archive can be read on the start screen', (await page.locator('[data-testid=mission-ilk-damla] [data-testid=intro-archive] .is-found').count()) === 4);
   await startGame(page);
   check('playing again starts from the first card, the archive stays', (await page.textContent('[data-testid=hud-task]')) === 'Bir alyuvar tara' && (await page.textContent('[data-testid=hud-count]')).includes('4/4'));
   await page.click('[data-testid=button-pause]');
@@ -163,7 +163,7 @@ async function startGame(page) {
   await page.click('[data-testid=button-erase]');
   await page.click('[data-testid=button-erase-yes]');
   check('"Evet, sil" removes only the progress key', (await savedValue(page)) === null && (await savedValue(page, 'baska-site')) === 'kalsin');
-  check('…and the mission is new again', (await page.textContent('[data-testid=mission-status]')) === 'Yeni görev' && (await page.locator('[data-testid=button-erase]').count()) === 0);
+  check('…and the mission is new again', (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=mission-status]')) === 'Yeni görev' && (await page.locator('[data-testid=button-erase]').count()) === 0);
 
   // ---------- a saved value that cannot be read ----------
   await page.evaluate((k) => localStorage.setItem(k, '{bozuk'), KEY);
@@ -196,8 +196,8 @@ async function startGame(page) {
     await pg.goto(WORLD);
     const fits = await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1);
     check(`${name}: the start screen with the mission fits the width`, fits);
-    await pg.locator('[data-testid=button-start]').scrollIntoViewIfNeeded();
-    await pg.tap('[data-testid=button-start]');
+    await pg.locator('[data-testid=mission-ilk-damla] [data-testid=button-start]').scrollIntoViewIfNeeded();
+    await pg.tap('[data-testid=mission-ilk-damla] [data-testid=button-start]');
     await pg.waitForSelector('[data-testid=game-canvas] canvas', { timeout: 30000 });
     await pg.waitForTimeout(1000);
     const boxes = await pg.evaluate(() => {

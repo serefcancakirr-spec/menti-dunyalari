@@ -94,3 +94,144 @@ export function makeWallTexture(base = '#4a0a12', capillary = '255, 120, 125'): 
   tex.anisotropy = 4;
   return tex;
 }
+
+/**
+ * Oyun Aşaması 5: the heart muscle seen from inside: long muscle ridges (in the ventricles they stand
+ * out as thick bands) over dark red tissue with a few capillaries. Wrapped like the vessel wall.
+ */
+export function makeMuscleTexture(base = '#5a0e18', ridge = '170, 40, 52', seed = 5): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext('2d')!;
+  const rand = seeded(seed);
+  g.fillStyle = base;
+  g.fillRect(0, 0, W, H);
+  const wrapped = (draw: (ox: number, oy: number) => void) => {
+    for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) draw(ox, oy);
+  };
+  for (let i = 0; i < 90; i++) {
+    const x = rand() * W;
+    const y = rand() * H;
+    const r = 14 + rand() * 50;
+    const colour = rand() < 0.5 ? `rgba(${ridge}, ${0.12 + rand() * 0.15})` : `rgba(25, 2, 6, ${0.25 + rand() * 0.3})`;
+    wrapped((ox, oy) => {
+      const grad = g.createRadialGradient(x + ox, y + oy, 0, x + ox, y + oy, r);
+      grad.addColorStop(0, colour);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(x + ox, y + oy, r, 0, Math.PI * 2);
+      g.fill();
+    });
+  }
+  // muscle ridges: broad, soft bands (a light edge over a dark shadow), like the walls of a real heart
+  for (let i = 0; i < 16; i++) {
+    const y = rand() * H;
+    const amp = 8 + rand() * 22;
+    const freq = (1 + Math.floor(rand() * 2)) * ((Math.PI * 2) / W);
+    const ph = rand() * Math.PI * 2;
+    const width = 10 + rand() * 16;
+    for (const [colour, dy, w] of [
+      ['rgba(18, 1, 4, 0.32)', width * 0.5, width * 1.4],
+      [`rgba(${ridge}, 0.3)`, 0, width],
+      ['rgba(255, 160, 160, 0.08)', -width * 0.25, width * 0.4],
+    ] as [string, number, number][]) {
+      g.strokeStyle = colour;
+      g.lineWidth = w;
+      g.lineCap = 'round';
+      wrapped((_ox, oy) => {
+        g.beginPath();
+        for (let x = 0; x <= W; x += 8) {
+          const yy = y + oy + dy + Math.sin(x * freq + ph) * amp;
+          if (x === 0) g.moveTo(x, yy);
+          else g.lineTo(x, yy);
+        }
+        g.stroke();
+      });
+    }
+  }
+  // a few thin capillaries
+  for (let i = 0; i < 10; i++) {
+    let x = rand() * W;
+    let y = rand() * H;
+    let a = rand() * Math.PI * 2;
+    const path: [number, number][] = [[x, y]];
+    for (let s = 0; s < 26; s++) {
+      a += (rand() - 0.5) * 0.7;
+      x += Math.cos(a) * 6;
+      y += Math.sin(a) * 6;
+      path.push([x, y]);
+    }
+    g.strokeStyle = `rgba(255, 120, 125, ${0.18 + rand() * 0.15})`;
+    g.lineWidth = 1 + rand() * 1.4;
+    wrapped((ox, oy) => {
+      g.beginPath();
+      path.forEach(([px, py], k) => (k === 0 ? g.moveTo(px + ox, py + oy) : g.lineTo(px + ox, py + oy)));
+      g.stroke();
+    });
+  }
+  const tex = new CanvasTexture(canvas);
+  tex.wrapS = RepeatWrapping;
+  tex.wrapT = RepeatWrapping;
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
+
+/**
+ * Oyun Aşaması 5: inside the lungs the vessel runs between air sacs (alveoli): light pink, round
+ * pockets with fine capillaries around them, where the blood takes oxygen.
+ */
+export function makeLungTexture(): CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = W;
+  canvas.height = H;
+  const g = canvas.getContext('2d')!;
+  const rand = seeded(77);
+  g.fillStyle = '#8a3442';
+  g.fillRect(0, 0, W, H);
+  const wrapped = (draw: (ox: number, oy: number) => void) => {
+    for (const ox of [-W, 0, W]) for (const oy of [-H, 0, H]) draw(ox, oy);
+  };
+  for (let i = 0; i < 70; i++) {
+    const x = rand() * W;
+    const y = rand() * H;
+    const r = 12 + rand() * 22;
+    wrapped((ox, oy) => {
+      const grad = g.createRadialGradient(x + ox - r * 0.2, y + oy - r * 0.2, r * 0.1, x + ox, y + oy, r);
+      grad.addColorStop(0, 'rgba(255, 214, 220, 0.85)');
+      grad.addColorStop(0.7, 'rgba(232, 150, 165, 0.55)');
+      grad.addColorStop(1, 'rgba(110, 30, 45, 0.9)');
+      g.fillStyle = grad;
+      g.beginPath();
+      g.arc(x + ox, y + oy, r, 0, Math.PI * 2);
+      g.fill();
+    });
+  }
+  for (let i = 0; i < 40; i++) {
+    let x = rand() * W;
+    let y = rand() * H;
+    let a = rand() * Math.PI * 2;
+    const path: [number, number][] = [[x, y]];
+    for (let s = 0; s < 22; s++) {
+      a += (rand() - 0.5) * 0.9;
+      x += Math.cos(a) * 6;
+      y += Math.sin(a) * 6;
+      path.push([x, y]);
+    }
+    g.strokeStyle = `rgba(200, 30, 50, ${0.35 + rand() * 0.3})`;
+    g.lineWidth = 1 + rand() * 1.5;
+    wrapped((ox, oy) => {
+      g.beginPath();
+      path.forEach(([px, py], k) => (k === 0 ? g.moveTo(px + ox, py + oy) : g.lineTo(px + ox, py + oy)));
+      g.stroke();
+    });
+  }
+  const tex = new CanvasTexture(canvas);
+  tex.wrapS = RepeatWrapping;
+  tex.wrapT = RepeatWrapping;
+  tex.colorSpace = SRGBColorSpace;
+  tex.anisotropy = 4;
+  return tex;
+}
