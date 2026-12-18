@@ -1,7 +1,8 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gameAudio } from './audio/heartbeat';
 import { keysVector } from './game/joystick';
-import { CARDS, firstStep, ILK_DAMLA, kindOfStep, NEXT_MISSION_NOTE, type CardId, type TargetKind } from './game/mission';
+import { CARDS, firstStep, goalReached, HEART_NOTES, ILK_DAMLA, kindOfStep, missionById, type CardId, type Mission, type TargetKind } from './game/mission';
+import type { HeartEvent } from './game/heart';
 import { problemOf, type Problem } from './game/problem';
 import { clearProgress, deviceStore, missionKey, readProgress, saveProgress, withCard, withMission } from './game/progress';
 import { chooseByHand, startState, type AutoState } from './game/quality';
@@ -54,9 +55,15 @@ export default function App() {
   // A new attempt loads it again (after a file that could not be loaded).
   const GameCanvas = useMemo(() => lazy(() => import('./scene/GameCanvas')), [attempt]);
 
-  // Oyun Aşaması 4: the mission "İlk Damla" and the saved progress (only on this device)
-  const mission = ILK_DAMLA;
+  // Oyun Aşaması 4–5: the missions "İlk Damla" and "Dört Oda" and the saved progress (only on this device)
+  const [missionId, setMissionId] = useState(ILK_DAMLA.id);
+  const mission = missionById(missionId) ?? ILK_DAMLA;
   const [saved, setSaved] = useState(() => readProgress(deviceStore()));
+  // a short message from Menti in the heart (wrong exit, closed valve, lungs …), shown for a few seconds
+  const [note, setNote] = useState('');
+  const noteRef = useRef('');
+  const noteTimer = useRef(0);
+  const soundTold = useRef(false);
   const [step, setStep] = useState(0);
   const [modal, setModal] = useState<null | { kind: 'card'; card: CardId } | { kind: 'archive' } | { kind: 'done' }>(null);
   const stepRef = useRef(step);
@@ -64,7 +71,6 @@ export default function App() {
   const savedRef = useRef(saved);
   savedRef.current = saved;
   const found = useCallback((id: CardId) => !!saved.progress.archive[id], [saved]);
-  const missionDone = !!saved.progress.missions[missionKey(mission.world, mission.id)];
 
   // the 3D scene stops while the game is paused, a window is open or something went wrong
   useEffect(() => {
@@ -76,11 +82,10 @@ export default function App() {
     runtime.scan = 0;
   }, [playing, step, mission]);
 
-  const onScanned = useCallback(
-    (kind: TargetKind) => {
-      const s = stepRef.current;
+  const finishStep = useCallback(
+    (s: number) => {
       const st = mission.steps[s];
-      if (!st || CARDS[st.card].kind !== kind) return;
+      if (!st) return;
       runtime.paused = true;
       runtime.want = null;
       const date = new Date().toISOString();
@@ -94,6 +99,44 @@ export default function App() {
     },
     [mission],
   );
+  const onScanned = useCallback(
+    (kind: TargetKind) => {
+      const st = mission.steps[stepRef.current];
+      if (!st || st.goal || CARDS[st.card].kind !== kind) return;
+      finishStep(stepRef.current);
+    },
+    [mission, finishStep],
+  );
+  const say = useCallback((text: string, seconds = 5) => {
+    window.clearTimeout(noteTimer.current);
+    noteTimer.current = window.setTimeout(() => {
+      noteRef.current = '';
+      setNote('');
+    }, seconds * 1000);
+    if (noteRef.current === text) return;
+    noteRef.current = text;
+    setNote(text);
+  }, []);
+  const onHeartEvent = useCallback(
+    (e: HeartEvent) => {
+      if (e.type === 'wrong' && e.exit.why) say(e.exit.why, 7);
+      else if (e.type === 'wait') {
+        if (!soundTold.current) {
+          soundTold.current = true;
+          say(HEART_NOTES.sound, 9);
+        } else if (noteRef.current !== HEART_NOTES.sound) say(HEART_NOTES.wait, 3);
+      } else if (e.type === 'wall') {
+        if (!noteRef.current) say(HEART_NOTES.wall, 3);
+      } else if (e.type === 'zone') {
+        if (e.zone === 'lung') say(HEART_NOTES.lung, 6);
+        else if (e.zone === 'body') say(HEART_NOTES.body, 6);
+      } else if (e.type === 'pass' && e.exit.valve) say(HEART_NOTES.passed(e.exit.valve.name), 4);
+      const st = mission.steps[stepRef.current];
+      const ev = { type: e.type, room: e.type === 'enter' ? e.room : undefined, exitId: e.type === 'pass' ? e.exit.id : undefined };
+      if (goalReached(st, ev)) finishStep(stepRef.current);
+    },
+    [mission, finishStep, say],
+  );
   const closeCard = () => setModal(stepRef.current >= mission.steps.length ? { kind: 'done' } : null);
   const eraseProgress = () => {
     clearProgress(deviceStore());
@@ -101,6 +144,9 @@ export default function App() {
   };
 
   const stopGame = useCallback(() => {
+    window.clearTimeout(noteTimer.current);
+    noteRef.current = '';
+    setNote('');
     runtime.paused = false;
     runtime.want = null;
     setPaused(false);
@@ -142,7 +188,9 @@ export default function App() {
     setRoute(r);
   };
 
-  const start = () => {
+  const start = (m: Mission) => {
+    setMissionId(m.id);
+    soundTold.current = false;
     resetRuntime();
     runtime.started = true;
     gameAudio.start();
@@ -150,7 +198,8 @@ export default function App() {
     setPaused(false);
     setProblem(null);
     setModal(null);
-    setStep(firstStep(mission, (id) => !!savedRef.current.progress.archive[id]));
+    setStep(firstStep(m, (id) => !!savedRef.current.progress.archive[id]));
+    if (m.scene === 'heart') say(HEART_NOTES.start, 7);
     setPlaying(true);
   };
 
@@ -233,9 +282,7 @@ export default function App() {
         onStart={start}
         onBack={() => backToWorlds(world.grade)}
         webgl={webgl}
-        mission={mission}
-        found={found}
-        done={missionDone}
+        progress={saved.progress}
         readable={saved.readable}
         onErase={eraseProgress}
       />
@@ -245,15 +292,25 @@ export default function App() {
   const foundCount = mission.steps.filter((s) => found(s.card)).length;
   const current = mission.steps[step];
   const view: MissionView = current
-    ? { title: mission.name, task: current.task, hint: current.hint, step, found: foundCount, total, scanning: true }
-    : { title: `${mission.name} tamamlandı`, task: 'Damarda serbestçe dolaşabilirsin.', hint: NEXT_MISSION_NOTE, step, found: foundCount, total, scanning: false };
+    ? { title: mission.name, task: current.task, hint: current.hint, step, found: foundCount, total, scanning: !current.goal, place: mission.place, note }
+    : {
+        title: `${mission.name} tamamlandı`,
+        task: mission.scene === 'heart' ? 'Kalpte ve damarlarda serbestçe dolaşabilirsin.' : 'Damarda serbestçe dolaşabilirsin.',
+        hint: mission.next,
+        step,
+        found: foundCount,
+        total,
+        scanning: false,
+        place: mission.place,
+        note,
+      };
 
   return (
-    <main className="play" data-testid="play-screen" data-world={world.id}>
+    <main className="play" data-testid="play-screen" data-world={world.id} data-mission={mission.id}>
       {!problem && (
         <SceneGuard key={attempt} onError={onError}>
-          <Suspense fallback={<div className="loading">Damar yükleniyor…</div>}>
-            <GameCanvas quality={auto.quality} onLost={onLost} onScanned={onScanned} />
+          <Suspense fallback={<div className="loading">{mission.scene === 'heart' ? 'Kalp yükleniyor…' : 'Damar yükleniyor…'}</div>}>
+            <GameCanvas quality={auto.quality} scene={mission.scene} onLost={onLost} onScanned={onScanned} onHeartEvent={onHeartEvent} />
           </Suspense>
         </SceneGuard>
       )}
@@ -262,7 +319,7 @@ export default function App() {
       {modal?.kind === 'card' && !problem && <NewCard id={modal.card} mission={mission} count={Math.min(step, total)} onClose={closeCard} />}
       {modal?.kind === 'archive' && !problem && <ArchiveOverlay mission={mission} found={found} onClose={() => setModal(null)} />}
       {modal?.kind === 'done' && !problem && (
-        <MissionDone mission={mission} note={NEXT_MISSION_NOTE} onContinue={() => setModal(null)} onIntro={stopGame} />
+        <MissionDone mission={mission} note={mission.next} onContinue={() => setModal(null)} onIntro={stopGame} />
       )}
       {paused && !problem && !modal && (
         <div className="pause" data-testid="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">

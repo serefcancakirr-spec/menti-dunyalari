@@ -96,7 +96,7 @@ export function Hub({ grade, onGrade, onOpen, progress }: { grade: Grade | null;
       )}
 
       <p className="hub-note" data-testid="hub-note">
-        <strong>Oyun Aşaması 4.</strong> Şimdilik yalnızca 11. sınıf Biyoloji dünyası açık; ilk görevi "İlk Damla". Diğer dünyalar sırayla eklenecek.
+        <strong>Oyun Aşaması 5.</strong> Şimdilik yalnızca 11. sınıf Biyoloji dünyası açık; görevleri "İlk Damla" ve "Dört Oda". Diğer dünyalar sırayla eklenecek.
       </p>
     </main>
   );

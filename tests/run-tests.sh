@@ -22,12 +22,14 @@ node "$T/browser/pages-server.cjs" "$ROOT/dist" "$PORT" / > "$OUT/serve.log" 2>&
 SERVER=$!
 cp "$ROOT/dist/index.html" "$ROOT/dist/404.html"
 sleep 1
-node "$T/browser/oyun1-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun1-test.log" 2>&1
+node "$T/browser/oyun1-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun1-test.log" 2>&1 || grep -qE "^[0-9]+ pass, [0-9]+ fail$" "$OUT/oyun1-test.log" || echo "FAIL the test stopped early (see the log)" >> "$OUT/oyun1-test.log"
 echo "oyun1-test: $(grep -c '^PASS' "$OUT/oyun1-test.log") pass, $(grep -c '^FAIL' "$OUT/oyun1-test.log") fail"
-node "$T/browser/oyun3-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun3-test.log" 2>&1
+node "$T/browser/oyun3-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun3-test.log" 2>&1 || grep -qE "^[0-9]+ pass, [0-9]+ fail$" "$OUT/oyun3-test.log" || echo "FAIL the test stopped early (see the log)" >> "$OUT/oyun3-test.log"
 echo "oyun3-test: $(grep -c '^PASS' "$OUT/oyun3-test.log") pass, $(grep -c '^FAIL' "$OUT/oyun3-test.log") fail"
-node "$T/browser/oyun4-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun4-test.log" 2>&1
+node "$T/browser/oyun4-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun4-test.log" 2>&1 || grep -qE "^[0-9]+ pass, [0-9]+ fail$" "$OUT/oyun4-test.log" || echo "FAIL the test stopped early (see the log)" >> "$OUT/oyun4-test.log"
 echo "oyun4-test: $(grep -c '^PASS' "$OUT/oyun4-test.log") pass, $(grep -c '^FAIL' "$OUT/oyun4-test.log") fail"
+node "$T/browser/oyun5-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun5-test.log" 2>&1 || grep -qE "^[0-9]+ pass, [0-9]+ fail$" "$OUT/oyun5-test.log" || echo "FAIL the test stopped early (see the log)" >> "$OUT/oyun5-test.log"
+echo "oyun5-test: $(grep -c '^PASS' "$OUT/oyun5-test.log") pass, $(grep -c '^FAIL' "$OUT/oyun5-test.log") fail"
 { kill "$SERVER"; wait "$SERVER"; } 2>/dev/null
 
 echo "== 4. website test: built like the GitHub Pages workflow (/menti-dunyalari/)"
@@ -36,7 +38,7 @@ cp "$OUT/pages/index.html" "$OUT/pages/404.html"
 node "$T/browser/pages-server.cjs" "$OUT/pages" "$((PORT + 10))" /menti-dunyalari/ > "$OUT/pages-server.log" 2>&1 &
 SERVER=$!
 sleep 1
-node "$T/browser/pages-test.cjs" "http://127.0.0.1:$((PORT + 10))/menti-dunyalari/" > "$OUT/pages-test.log" 2>&1
+node "$T/browser/pages-test.cjs" "http://127.0.0.1:$((PORT + 10))/menti-dunyalari/" > "$OUT/pages-test.log" 2>&1 || grep -qE "^[0-9]+ pass, [0-9]+ fail$" "$OUT/pages-test.log" || echo "FAIL the test stopped early (see the log)" >> "$OUT/pages-test.log"
 echo "pages-test: $(grep -c '^PASS' "$OUT/pages-test.log") pass, $(grep -c '^FAIL' "$OUT/pages-test.log") fail"
 { kill "$SERVER"; wait "$SERVER"; } 2>/dev/null
 grep -h '^FAIL' "$OUT"/*-test.log

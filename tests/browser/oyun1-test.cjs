@@ -55,7 +55,7 @@ async function averageSpeed(page, seconds) {
   check('no sound before the first tap', (await page.evaluate(() => window.__audioMade)) === 0);
   check('nothing is saved in the browser', (await page.evaluate(() => localStorage.length + sessionStorage.length)) === 0);
 
-  await page.click('[data-testid=button-start]');
+  await page.click('[data-testid=mission-ilk-damla] [data-testid=button-start]');
   await page.waitForSelector('[data-testid=game-canvas] canvas', { timeout: 30000 });
   check('start: 3D picture appears', await page.locator('[data-testid=game-canvas] canvas').isVisible());
   check('sound starts only after the tap', (await page.evaluate(() => window.__audioMade)) === 1);
@@ -152,7 +152,7 @@ async function averageSpeed(page, seconds) {
   check('Escape pauses', await page.locator('[data-testid=pause-overlay]').isVisible());
   await page.click('[data-testid=button-title]');
   check('"Dünya girişine dön" goes back to the world start screen', await page.locator('[data-testid=title-screen]').isVisible());
-  await page.click('[data-testid=button-start]');
+  await page.click('[data-testid=mission-ilk-damla] [data-testid=button-start]');
   await page.waitForSelector('[data-testid=game-canvas] canvas', { timeout: 30000 });
   await page.waitForTimeout(1500);
   check('a new start begins at the start of the vessel', (await state(page)).distance < 20);
@@ -168,9 +168,9 @@ async function averageSpeed(page, seconds) {
     await pg.goto(URL);
     const wide = await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth);
     check(`${name}: title fits the width`, wide);
-    const start = await pg.locator('[data-testid=button-start]').boundingBox();
+    const start = await pg.locator('[data-testid=mission-ilk-damla] [data-testid=button-start]').boundingBox();
     check(`${name}: "Başla" is on screen`, start && start.y + start.height <= vp.height);
-    await pg.tap('[data-testid=button-start]');
+    await pg.tap('[data-testid=mission-ilk-damla] [data-testid=button-start]');
     await pg.waitForSelector('[data-testid=game-canvas] canvas', { timeout: 30000 });
     await pg.waitForTimeout(1000);
     const inside = async (sel) => {

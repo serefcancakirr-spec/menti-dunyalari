@@ -23,7 +23,7 @@ const distance = (page) => page.evaluate(() => Number(document.querySelector('[d
 const saved = (page) => page.evaluate(() => localStorage.length + sessionStorage.length);
 
 async function startWorld(page) {
-  await page.click('[data-testid=button-start]');
+  await page.click('[data-testid=mission-ilk-damla] [data-testid=button-start]');
   await page.waitForSelector('[data-testid=game-canvas] canvas', { timeout: 30000 });
   await page.waitForTimeout(2500);
 }
@@ -68,7 +68,7 @@ async function startWorld(page) {
   check('the world has its own address', page.url().endsWith('?dunya=11-biyoloji'));
   check('no look or Menti buttons any more (look A and Menti 1 only)', (await page.locator('.samples, [data-testid^=button-look], [data-testid^=button-menti]').count()) === 0);
   // (Oyun Aşaması 4: the start screen shows the mission instead of announcing it)
-  check('the help names the game stage; the mission "İlk Damla" is shown', /Oyun Aşaması \d/.test(await page.textContent('.title-help')) && (await page.textContent('[data-testid=mission-card]')).includes('İlk Damla'));
+  check('the help names the game stage; the mission "İlk Damla" is shown', /Oyun Aşaması \d/.test(await page.textContent('.title-help')) && (await page.textContent('[data-testid=mission-ilk-damla]')).includes('İlk Damla'));
   await page.click('[data-testid=button-worlds]');
   await page.waitForSelector('[data-testid=hub-screen]');
   check('"← Dünyalar" goes back to grade 11', (await page.getAttribute('[data-testid=button-grade-11]', 'aria-pressed')) === 'true' && page.url().endsWith('?sinif=11'));
@@ -149,7 +149,7 @@ async function startWorld(page) {
     const pg = await c.newPage();
     await pg.route('**/assets/GameCanvas-*.js', (r) => r.abort());
     await pg.goto(URL + '?dunya=11-biyoloji');
-    await pg.click('[data-testid=button-start]');
+    await pg.click('[data-testid=mission-ilk-damla] [data-testid=button-start]');
     await pg.waitForSelector('[data-testid=problem-panel]', { timeout: 15000 });
     check('a missing game file shows "Yeni sürüm var" with "Sayfayı yenile"', (await pg.getAttribute('[data-testid=problem-panel]', 'data-kind')) === 'update' && (await pg.locator('[data-testid=button-reload]').isVisible()));
     check('…with a short detail to pass on, and the sound stops', (await pg.textContent('[data-testid=problem-detail]')).length > 5 && (await audioState(pg)) === 'suspended');
@@ -167,7 +167,7 @@ async function startWorld(page) {
     const pg = await c.newPage();
     await pg.route('**/assets/GameCanvas-*.js', (r) => r.fulfill({ contentType: 'text/javascript', body: 'throw new Error("deneme hatası");' }));
     await pg.goto(URL + '?dunya=11-biyoloji');
-    await pg.click('[data-testid=button-start]');
+    await pg.click('[data-testid=mission-ilk-damla] [data-testid=button-start]');
     await pg.waitForSelector('[data-testid=problem-panel]', { timeout: 15000 });
     check('another error shows "Bir sorun oldu" with the error text', (await pg.getAttribute('[data-testid=problem-panel]', 'data-kind')) === 'error' && (await pg.textContent('[data-testid=problem-detail]')).includes('deneme hatası'));
     check('…and offers "Düşük kalitede yeniden dene"', await pg.locator('[data-testid=button-retry-low]').isVisible());
@@ -194,13 +194,13 @@ async function startWorld(page) {
     await pg.locator('[data-testid=world-11-biyoloji]').scrollIntoViewIfNeeded();
     await pg.tap('[data-testid=world-11-biyoloji]');
     await pg.waitForSelector('[data-testid=title-screen]');
-    const box = await pg.locator('[data-testid=button-start]').boundingBox();
+    const box = await pg.locator('[data-testid=mission-ilk-damla] [data-testid=button-start]').boundingBox();
     const back = await pg.locator('[data-testid=button-worlds]').boundingBox();
     const h1 = await pg.locator('h1').boundingBox();
     check(`${name}: "← Dünyalar" does not cover the title`, back.y + back.height <= h1.y || back.x + back.width <= h1.x);
-    await pg.locator('[data-testid=button-start]').scrollIntoViewIfNeeded();
+    await pg.locator('[data-testid=mission-ilk-damla] [data-testid=button-start]').scrollIntoViewIfNeeded();
     check(`${name}: "Başla" can be reached`, !!box);
-    await pg.tap('[data-testid=button-start]');
+    await pg.tap('[data-testid=mission-ilk-damla] [data-testid=button-start]');
     await pg.waitForSelector('[data-testid=game-canvas] canvas', { timeout: 30000 });
     await pg.tap('[data-testid=button-pause]');
     const pause = await pg.locator('.pause-box').boundingBox();

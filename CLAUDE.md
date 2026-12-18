@@ -36,8 +36,10 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after the Oyun Aşaması 4 fix: logic 49/49, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 54/54, pages-test 7/7. oyun4-test plays the whole mission with a test player (steers to the marked cell, holds E). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 5: logic 61/61, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 54/54, oyun5-test 41/41, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
+  holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes).
+  The browser tests pick a mission's button inside its card (`[data-testid=mission-ilk-damla] [data-testid=button-start]`). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
   Needs a public repository and Settings → Pages → Source "GitHub Actions" (teacher chose the github.io address, no custom domain).
@@ -48,20 +50,26 @@ Reply in the language the teacher writes in (usually Turkish).
   step up from medium at 50+ fps since Oyun Aşaması 2), `fps.ts` (smoothness meter), `joystick.ts`, `avoid.ts` (cells make way for the capsule
   and keep the camera's view clear), `looks.ts` (the vessel's only look A "Derin kırmızı", blinking), `worlds.ts` (grades, subjects, game types,
   the 21 worlds, which are open, addresses `?sinif=11` / `?dunya=11-biyoloji`), `problem.ts` (messages when the 3D part stops),
-  `mission.ts` ("İlk Damla": steps, archive card texts approved by the teacher, outcome BİY.11.2.6, scanning rules), `progress.ts`
+  `mission.ts` (missions "İlk Damla" and "Dört Oda": steps and goals, archive card texts approved by the teacher, outcome BİY.11.2.6,
+  scanning rules, Menti's heart notes `HEART_NOTES`), `heart.ts` (Oyun Aşaması 5: the heart as a closed loop of rooms (spheres) and tubes,
+  exits with signposts, valves opening with the beat (`valveOpen`: "lüp" closes the atrioventricular valves and opens the half-moon
+  valves, "dup" the other way round), oxygen along the way, Menti's movement `stepHeart`, the cells' flow line), `progress.ts`
   (saved progress). `tests/data/biy11-outcomes.json` = the official 11th grade Biology outcome list (from tymm.meb.gov.tr, copied from
   AI Exam Survival's test data); `mission.test.ts` checks the mission's code and text against it., `runtime.ts` (shared per-frame values, not React state).
 - `src/scene/*` 3D: `GameCanvas.tsx` (loaded only after "Başla"), `Vessel.tsx` (wall picture drawn by `wall-texture.ts`),
   `BloodCells.tsx` (biconcave red cells, white cells near the wall, platelets, plasma specks; only cells near the capsule exist;
   the nearest cell of the wanted kind ahead becomes the mission target), `Mission3D.tsx` (target ring, scanning),
   `menti-parts.tsx` (3D Menti head with the painted white blaze and cheek patches, blinking eyes, dark-blue outlines, arms),
+  `Heart.tsx` (rooms with openings cut in a sphere, tube walls per zone, lungs with air sacs (`makeLungTexture`), heart muscle
+  (`makeMuscleTexture`), valves with leaflets, closed wrong exits, signposts (only the current room's), red cells coloured by oxygen),
+  `HeartPlayer.tsx` (movement, camera and lights in the heart; reports events: enter, pass, wait, wrong, wall, zone),
   `MentiCapsule.tsx` (Menti in a glass capsule, hands on a control handle; the diver Menti 2 of Oyun Aşaması 2 is in git history,
   tag `backup/before-oyun-3`), `GameCanvas.tsx` also reports a lost graphics context, `Player.tsx` (movement, intro camera swing, chase camera, lights from the look).
-- `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen,
-  "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
+- `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen with one card
+  per mission (`mission-<id>`: status, outcome, start button, its Menti Arşivi), "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
   "Yeni sürüm var" with "Düşük kalitede yeniden dene", "Sayfayı yenile", "Dünyalara dön"), `MissionUI.tsx` ("Tara" button,
   new card, Menti Arşivi, mission finished), HUD (mission box) (smoothness meter,
-  quality buttons, sound, pause), stick and boost button. `src/audio/heartbeat.ts` Web Audio
+  quality buttons, sound, pause; Menti's short note `hud-note` in the heart), stick and boost button. `src/audio/heartbeat.ts` Web Audio
   heartbeat and flow rumble, created only after the first tap.
 
 ## Where we are
@@ -86,7 +94,17 @@ Reply in the language the teacher writes in (usually Turkish).
   Fix after the tablet test (15 Dec 2026, teacher: "tara arkada kalıyor, süre uzun"): scan 0.8 s (`SCAN_SECONDS`), range 4.5
   (`SCAN_RANGE`), a cell up to 5 units behind stays the target (`MARK_BEHIND`), a scan let go halfway empties in 2 s
   (`SCAN_EMPTY_SECONDS`); while "Tara" is held near the marked cell (not with "Hızlan", not for plasma) Menti slows to that cell's
-  speed (`scanSpeed`, `runtime.slowed`, HUD `data-slowed`). Backup tag `backup/before-oyun-4-duzeltme` (local only).
+  speed (`scanSpeed`, `runtime.slowed`, HUD `data-slowed`). Backup tag `backup/before-oyun-4-duzeltme` (local only); merged into
+  `main` (PR #5), deployed, tested on the tablet and approved by the teacher ("tarama artık yetişiyor").
+- Oyun Aşaması 5 (plan and the five card texts approved 16 Dec 2026; sample pictures of the rooms, the waiting rule and the "lüp-dup"
+  note approved the same day): mission 2 "Dört Oda: Kan kalpte hangi yolu izler?" (BİY.11.2.6). Menti starts in the vena cava and swims
+  sağ kulakçık → (triküspit) → sağ karıncık → (akciğer atardamarı kapakçığı) → akciğer atardamarı → lungs (the blood turns bright red)
+  → akciğer toplardamarları → sol kulakçık → (mitral) → sol karıncık → (aort kapakçığı) → aorta → body (dark again) → venae cavae → loop.
+  Every room has signposted exits on its far wall: the right one has a valve, Menti waits at it while it is closed and the flow carries
+  it through when it opens (no timing skill needed); wrong exits are closed walls, Menti swims back a little and explains why.
+  Cards: Sağ kulakçık, Sağ karıncık, Sol kulakçık, Sol karıncık (entering each room) and Kapakçıklar (through the aortic valve); then the
+  summary of the small and big circulation; free roaming in the loop. Both missions can be played in any order; same saved key and shape
+  (new card ids, mission key `11-biyoloji/dort-oda`). Backup tag `backup/before-oyun-5` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves), then one world of another game type per grade, then the rest. Biology target: BİY.11.2.6, BİY.11.2.7
   (check the codes against the official list before writing missions).

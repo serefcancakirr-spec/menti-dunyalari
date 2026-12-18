@@ -5,7 +5,7 @@ AI Kulübü projesi.
 
 **Adres:** https://serefcancakirr-spec.github.io/menti-dunyalari/
 
-**Şu an:** Oyun Aşaması 1 · Teknik deneme (Biyoloji – Mikro Dünya). Menti mikro kapsülüyle bir atardamarın içinde ilerler.
+**Şu an:** Oyun Aşaması 5 · 11. sınıf Biyoloji "Dolaşım" dünyası, iki görev: "İlk Damla" (kanın içindekileri tara) ve "Dört Oda" (kalbin odalarında kanın yolunu bul).
 Henüz görev yok; amaç, oyunun okul tabletlerinde ne kadar akıcı çalıştığını ölçmek.
 
 ## Kontroller

@@ -39,7 +39,7 @@ const SPAN = BEHIND + AHEAD;
 const SIGHT = [0.35, 0.68];
 
 /** Biconcave disc profile (Evans–Fung shape), turned around its axis. */
-function redCellGeometry(): LatheGeometry {
+export function redCellGeometry(): LatheGeometry {
   const R = 0.46;
   const half = (x: number) => 0.5 * 0.62 * Math.sqrt(Math.max(0, 1 - x * x)) * (0.207 + 2.003 * x * x - 1.123 * x ** 4);
   const n = 12;

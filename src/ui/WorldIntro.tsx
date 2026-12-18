@@ -1,35 +1,63 @@
 import { useState } from 'react';
-import type { CardId, Mission } from '../game/mission';
+import { MISSIONS, type CardId, type Mission } from '../game/mission';
+import { missionKey, type Progress } from '../game/progress';
 import type { World } from '../game/worlds';
 import { MentiArt } from '../menti/menti-art';
 import { ArchiveList } from './MissionUI';
 
-/** The start screen of one world (11th grade Biology "Dolaşım"): its mission, Menti Arşivi, erasing progress. */
+function MissionCard({ mission, progress, webgl, onStart }: { mission: Mission; progress: Progress; webgl: boolean; onStart: (m: Mission) => void }) {
+  const found = (id: CardId) => !!progress.archive[id];
+  const count = mission.steps.filter((s) => found(s.card)).length;
+  const done = !!progress.missions[missionKey(mission.world, mission.id)];
+  const status = done ? 'Tamamlandı' : count > 0 ? `${count}/${mission.steps.length} kart bulundu` : 'Yeni görev';
+  return (
+    <section className="mission-card" data-testid={`mission-${mission.id}`} aria-labelledby={`mission-title-${mission.id}`}>
+      <p className="card-kicker">
+        Görev {mission.number} · <span data-testid="mission-status">{status}</span>
+      </p>
+      <h2 id={`mission-title-${mission.id}`}>
+        {mission.name}: {mission.question}
+      </h2>
+      <p className="mission-lead">{mission.lead}</p>
+      <p className="outcome" data-testid="mission-outcome">
+        Öğrenme çıktısı: {mission.outcome.code}
+      </p>
+      {webgl && (
+        <button type="button" className="start" data-testid="button-start" onClick={() => onStart(mission)}>
+          {done ? 'Görevi yeniden oyna' : count > 0 ? 'Göreve devam et' : 'Başla'}
+        </button>
+      )}
+      <details className="intro-archive" data-testid="intro-archive">
+        <summary>
+          Menti Arşivi · {count}/{mission.steps.length}
+        </summary>
+        <ArchiveList mission={mission} found={found} />
+      </details>
+    </section>
+  );
+}
+
+/** The start screen of one world (11th grade Biology "Dolaşım"): its missions, Menti Arşivi, erasing progress. */
 export function WorldIntro({
   world,
   onStart,
   onBack,
   webgl,
-  mission,
-  found,
-  done,
+  progress,
   readable,
   onErase,
 }: {
   world: World;
-  onStart: () => void;
+  onStart: (m: Mission) => void;
   onBack: () => void;
   webgl: boolean;
-  mission: Mission;
-  found: (id: CardId) => boolean;
-  done: boolean;
+  progress: Progress;
   readable: boolean;
   onErase: () => void;
 }) {
   const [asking, setAsking] = useState(false);
-  const count = mission.steps.filter((s) => found(s.card)).length;
-  const anything = count > 0 || done || !readable;
-  const status = done ? 'Tamamlandı' : count > 0 ? `${count}/${mission.steps.length} kart bulundu` : 'Yeni görev';
+  const missions = MISSIONS.filter((m) => m.world === world.id);
+  const anything = Object.keys(progress.archive).length > 0 || Object.keys(progress.missions).length > 0 || !readable;
   return (
     <main className="title" data-testid="title-screen" data-world={world.id}>
       <div className="title-glow" aria-hidden="true" />
@@ -45,53 +73,35 @@ export function WorldIntro({
             {world.grade}. sınıf · {world.subjectName} · Mikro Dünya
           </p>
           <h1>{world.topic}</h1>
-          <p className="title-lead">Menti küçüldü ve bir kan damarının içine girdi.</p>
+          <p className="title-lead">Menti küçüldü ve kanın içine girdi. Görevleri sırayla oyna.</p>
 
-          <section className="mission-card" data-testid="mission-card" aria-labelledby="mission-title">
-            <p className="card-kicker">
-              Görev {mission.number} · <span data-testid="mission-status">{status}</span>
-            </p>
-            <h2 id="mission-title">
-              {mission.name}: {mission.question}
-            </h2>
-            <p className="outcome" data-testid="mission-outcome">
-              Öğrenme çıktısı: {mission.outcome.code}
-            </p>
-          </section>
-
-          {webgl ? (
-            <button type="button" className="start" data-testid="button-start" onClick={onStart}>
-              {done ? 'Görevi yeniden oyna' : count > 0 ? 'Göreve devam et' : 'Başla'}
-            </button>
-          ) : (
+          {!webgl && (
             <p className="no-webgl" data-testid="no-webgl">
               Bu tarayıcı 3B çizimi (WebGL) desteklemiyor. Chrome'un güncel sürümüyle tekrar deneyin.
             </p>
           )}
+          <div className="missions">
+            {missions.map((m) => (
+              <MissionCard key={m.id} mission={m} progress={progress} webgl={webgl} onStart={onStart} />
+            ))}
+          </div>
 
           <div className="title-help">
             <p>
-              <strong>Oyun Aşaması 4 · İlk görev.</strong> Menti'yi hücrelere yaklaştır ve "Tara" düğmesini basılı tut. Her tarama
-              Menti Arşivi'ne bir kart ekler.
+              <strong>Oyun Aşaması 5.</strong> Görev 1'de Menti'yi hücrelere yaklaştır ve "Tara"yı basılı tut. Görev 2'de kalbin
+              odalarında tabelalara bak ve kanın doğru yolunu bul. Her görev Menti Arşivi'ne kart ekler.
             </p>
             <ul>
-              <li>Soldaki kolla yön ver. Sağda "Tara"yı basılı tut, "Hızlan" ile hızlan.</li>
+              <li>Soldaki kolla yön ver. Sağda "Hızlan" ile hızlan; Görev 1'de "Tara"yı basılı tut.</li>
               <li>Klavye: ok tuşları veya W A S D, tarama için E, hızlanmak için boşluk tuşu.</li>
               <li>Sağ üstteki "Akıcılık" sayısı, oyunun bu cihazda ne kadar akıcı çalıştığını gösterir.</li>
             </ul>
           </div>
 
-          <details className="intro-archive" data-testid="intro-archive">
-            <summary>
-              Menti Arşivi · {count}/{mission.steps.length}
-            </summary>
-            <ArchiveList mission={mission} found={found} />
-          </details>
-
           <div className="erase" data-testid="erase">
             {!readable && (
               <p className="erase-note" data-testid="progress-unreadable">
-                Bu tablette kayıtlı ilerleme okunamadı. Üzerine yazılmıyor; silersen görev baştan başlar.
+                Bu tablette kayıtlı ilerleme okunamadı. Üzerine yazılmıyor; silersen görevler baştan başlar.
               </p>
             )}
             <p className="erase-note">İlerlemen yalnızca bu tablette saklanır.</p>

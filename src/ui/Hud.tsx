@@ -10,6 +10,7 @@ import { autoAdjust, chooseByHand, QUALITIES, QUALITY_NAMES, type AutoState } fr
 import { meter, runtime } from '../game/runtime';
 import { BoostButton, Stick } from './Stick';
 import { ScanButton } from './MissionUI';
+import { MentiArt } from '../menti/menti-art';
 
 /** What the mission box shows (Oyun Aşaması 4). */
 export interface MissionView {
@@ -21,6 +22,10 @@ export interface MissionView {
   total: number;
   /** A scan is wanted (the "Tara" button is shown). */
   scanning: boolean;
+  /** "Atardamar" or "Kalp". */
+  place: string;
+  /** Oyun Aşaması 5: a short message from Menti ('' = none). */
+  note: string;
 }
 
 const TICK_MS = 250;
@@ -44,7 +49,7 @@ export function Hud({
   mission: MissionView;
   onArchive: () => void;
 }) {
-  const [stats, setStats] = useState({ now: 0, avg: 0, low: 0, seconds: 0, distance: 0, x: 0, y: 0, speed: 0, scan: 0, ready: false, slowed: false, target: '', tdist: 0, tdx: 0, tdy: 0, talong: 0 });
+  const [stats, setStats] = useState({ now: 0, avg: 0, low: 0, seconds: 0, distance: 0, x: 0, y: 0, speed: 0, scan: 0, ready: false, slowed: false, target: '', tdist: 0, tdx: 0, tdy: 0, talong: 0, piece: '', wall: false, exit: '', valve: 0, wdx: 0, wdy: 0, xdx: 0, xdy: 0, oxygen: 0, room: '' });
   const [muted, setMuted] = useState(gameAudio.muted);
 
   useEffect(() => {
@@ -68,6 +73,16 @@ export function Hud({
         tdx: runtime.target.dx,
         tdy: runtime.target.dy,
         talong: runtime.target.along,
+        piece: runtime.heart.piece,
+        wall: runtime.heart.atWall,
+        exit: runtime.heart.exit,
+        valve: runtime.heart.valve,
+        wdx: runtime.heart.wantDx,
+        wdy: runtime.heart.wantDy,
+        xdx: runtime.heart.wrongDx,
+        xdy: runtime.heart.wrongDy,
+        oxygen: runtime.heart.oxygen,
+        room: runtime.heartRoom,
       });
       ticks++;
       if (ticks % 2 === 0) {
@@ -103,9 +118,17 @@ export function Hud({
               {mission.hint}
             </div>
           )}
-          <div className="hud-where">Mikro Dünya · Atardamar</div>
+          <div className="hud-where">Mikro Dünya · {mission.place}</div>
         </div>
       </div>
+      {mission.note && (
+        <div className="hud-note" data-testid="hud-note" role="status">
+          <span className="hud-note-menti" aria-hidden="true">
+            <MentiArt pose="point" title="Menti" />
+          </span>
+          <span>{mission.note}</span>
+        </div>
+      )}
 
       <div className="hud-panel">
         <div className="fps" data-testid="fps">
@@ -185,6 +208,16 @@ export function Hud({
         data-target-along={stats.talong.toFixed(2)}
         data-target-dx={stats.tdx.toFixed(2)}
         data-target-dy={stats.tdy.toFixed(2)}
+        data-piece={stats.piece}
+        data-room={stats.room}
+        data-wall={String(stats.wall)}
+        data-exit={stats.exit}
+        data-valve={stats.valve.toFixed(2)}
+        data-exit-dx={stats.wdx.toFixed(2)}
+        data-exit-dy={stats.wdy.toFixed(2)}
+        data-wrong-dx={stats.xdx.toFixed(2)}
+        data-wrong-dy={stats.xdy.toFixed(2)}
+        data-oxygen={stats.oxygen.toFixed(2)}
       />
     </div>
   );
