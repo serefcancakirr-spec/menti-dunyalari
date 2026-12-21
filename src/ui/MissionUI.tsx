@@ -6,6 +6,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { CARDS, type CardId, type Mission } from '../game/mission';
+import { EVIDENCE } from '../game/breath';
 import { input, runtime } from '../game/runtime';
 import { MentiArt } from '../menti/menti-art';
 
@@ -51,6 +52,80 @@ export function ScanButton() {
       <span className="scan-ring" aria-hidden="true" />
       <span className="scan-label">Tara</span>
     </button>
+  );
+}
+
+/** Oyun Aşaması 6: "Yükle" (hold next to an air sac): its ring fills for every red blood cell loaded. */
+export function LoadButton() {
+  const el = useRef<HTMLButtonElement>(null);
+  const [on, setOn] = useState(false);
+  useEffect(() => {
+    let id = 0;
+    const tick = () => {
+      const b = el.current;
+      if (b) {
+        b.style.setProperty('--scan', String(Math.round(runtime.breath.progress * 1000) / 1000));
+        b.classList.toggle('is-ready', runtime.breath.inRange && !runtime.paused);
+      }
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => {
+      cancelAnimationFrame(id);
+      input.loadTouch = false;
+    };
+  }, []);
+  const set = (v: boolean) => {
+    input.loadTouch = v;
+    setOn(v);
+  };
+  return (
+    <button
+      ref={el}
+      type="button"
+      className={`scan load${on ? ' is-on' : ''}`}
+      data-testid="button-load"
+      aria-label="Yükle (basılı tut)"
+      onPointerDown={(e) => {
+        e.currentTarget.setPointerCapture(e.pointerId);
+        set(true);
+      }}
+      onPointerUp={() => set(false)}
+      onPointerCancel={() => set(false)}
+      onLostPointerCapture={() => set(false)}
+      onContextMenu={(e) => e.preventDefault()}
+    >
+      <span className="scan-ring" aria-hidden="true" />
+      <span className="scan-label">Yükle</span>
+    </button>
+  );
+}
+
+/** Oyun Aşaması 6: the evidence notebook, its found observations and the ones still to find. */
+export function EvidenceList({ found }: { found: number }) {
+  return (
+    <ol className="evidence" data-testid="evidence-list">
+      {EVIDENCE.map((e, i) => (
+        <li key={e} className={i < found ? 'is-found' : 'is-locked'} data-testid={`evidence-${i + 1}`}>
+          {i < found ? e : 'Henüz bulunmadı.'}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+export function EvidenceOverlay({ found, onClose }: { found: number; onClose: () => void }) {
+  return (
+    <div className="pause" data-testid="evidence-overlay" role="dialog" aria-modal="true" aria-labelledby="evidence-title">
+      <div className="pause-box archive-box">
+        <h2 id="evidence-title">Kanıt defteri</h2>
+        <p className="evidence-lead">Menti akciğerde gördüklerini buraya yazar. Bunlar, solunum sisteminin iç dengeyi nasıl koruduğunun kanıtlarıdır.</p>
+        <EvidenceList found={found} />
+        <button type="button" className="start" data-testid="button-evidence-close" onClick={onClose} autoFocus>
+          Kapat
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -127,6 +202,12 @@ export function MissionDone({ mission, note, onContinue, onIntro }: { mission: M
         <p className="done-summary" data-testid="done-summary">
           {mission.summary}
         </p>
+        {mission.breath && (
+          <div className="done-evidence" data-testid="done-evidence">
+            <p className="card-kicker">Kanıt defteri</p>
+            <EvidenceList found={EVIDENCE.length} />
+          </div>
+        )}
         <p className="outcome" data-testid="done-outcome">
           Öğrenme çıktısı: {mission.outcome.code}
         </p>

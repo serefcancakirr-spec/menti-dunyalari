@@ -308,11 +308,16 @@ const SPAN = BEHIND + AHEAD;
 const POOR = new Color('#3a0a1c');
 const RICH = new Color('#c0161f');
 
+/** Seconds a just loaded red blood cell shines (Oyun Aşaması 6). */
+const LOADED_FLASH = 0.9;
+
 /**
  * Red blood cells along the blood's way (only near Menti, like in the vessel). Their colour shows the
  * oxygen: dark red on the right side of the heart, bright red after the lungs (and back after the body).
+ * Oyun Aşaması 6: every load ("Yükle" next to an air sac) puts a red blood cell just in front of Menti,
+ * between Menti and the air sac; it turns bright red at once and shines for a moment.
  */
-export function HeartCells({ line, count }: { line: FlowLine; count: number }) {
+export function HeartCells({ line, count, alveolusAngles }: { line: FlowLine; count: number; alveolusAngles?: number[] }) {
   const geometry = useMemo(redCellGeometry, []);
   const camera = useThree((s) => s.camera);
   const cells = useMemo(() => {
@@ -327,8 +332,10 @@ export function HeartCells({ line, count }: { line: FlowLine; count: number }) {
       spin: 0.4 + rand() * 1.4,
       turn: rand() * Math.PI * 2,
       light: rand(),
+      loaded: -1,
     }));
   }, [count]);
+  const loads = useRef(runtime.breath.loads);
   const colours = useMemo(() => new Float32Array(count * 3), [count]);
   const mesh = useRef<InstancedMesh>(null);
   const tmp = useMemo(() => ({ p: new Vector3(), m: new Vector3(), q: new Quaternion(), mat: new Matrix4(), one: new Vector3(1, 1, 1), c: new Color(), d: new Vector3(), mid: new Vector3() }), []);
@@ -338,6 +345,29 @@ export function HeartCells({ line, count }: { line: FlowLine; count: number }) {
     const dt = runtime.paused ? 0 : Math.min(delta, 0.05);
     const v = flowSpeed(runtime.phase);
     tmp.m.set(runtime.menti.x, runtime.menti.y, runtime.menti.z);
+    if (runtime.breath.loads !== loads.current) {
+      loads.current = runtime.breath.loads;
+      // the loaded cell: the one closest to just in front of Menti, moved next to the air sac's side
+      let pick = -1;
+      let bestD = Infinity;
+      for (let i = 0; i < cells.length; i++) {
+        if (cells[i].loaded >= 0) continue;
+        const d = Math.abs(cells[i].g - runtime.flowG - 1.5);
+        if (d < bestD) {
+          bestD = d;
+          pick = i;
+        }
+      }
+      if (pick >= 0) {
+        const c = cells[pick];
+        c.g = runtime.flowG + 1.2;
+        const near = runtime.breath.near;
+        if (alveolusAngles && near >= 0 && near < alveolusAngles.length) c.angle = alveolusAngles[near];
+        c.rf = 0.5;
+        c.drift = 0;
+        c.loaded = runtime.time;
+      }
+    }
     for (let i = 0; i < cells.length; i++) {
       const c = cells[i];
       const k = flowIndex(line, c.g);
@@ -346,8 +376,10 @@ export function HeartCells({ line, count }: { line: FlowLine; count: number }) {
       c.angle += c.drift * dt;
       c.turn += c.spin * dt;
       const rel = c.g - runtime.flowG;
-      if (rel < -BEHIND) c.g += SPAN;
-      else if (rel > AHEAD) c.g -= SPAN;
+      if (rel < -BEHIND || rel > AHEAD) {
+        c.g += rel < -BEHIND ? SPAN : -SPAN;
+        c.loaded = -1;
+      }
       const j = flowIndex(line, c.g) * 3;
       const sp = line.spread[j / 3] * c.rf;
       tmp.p.set(
@@ -369,8 +401,13 @@ export function HeartCells({ line, count }: { line: FlowLine; count: number }) {
       tmp.q.setFromAxisAngle(c.axis, c.turn);
       tmp.mat.compose(tmp.p, tmp.q, tmp.one);
       im.setMatrixAt(i, tmp.mat);
-      tmp.c.copy(POOR).lerp(RICH, line.oxygen[j / 3]);
-      tmp.c.multiplyScalar(0.85 + 0.3 * c.light);
+      if (c.loaded >= 0) {
+        const flash = Math.max(0, 1 - (runtime.time - c.loaded) / LOADED_FLASH);
+        tmp.c.copy(RICH).multiplyScalar(1.25 + 1.6 * flash);
+      } else {
+        tmp.c.copy(POOR).lerp(RICH, line.oxygen[j / 3]);
+        tmp.c.multiplyScalar(0.85 + 0.3 * c.light);
+      }
       tmp.c.toArray(colours, i * 3);
     }
     im.instanceMatrix.needsUpdate = true;

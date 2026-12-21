@@ -10,7 +10,21 @@ import type { RoomId } from './heart';
 
 /** What can be scanned: a cell type in the vessel, or the liquid itself. */
 export type TargetKind = 'red' | 'white' | 'platelet' | 'plasma';
-export type CardId = 'alyuvar' | 'akyuvar' | 'trombosit' | 'plazma' | 'sag-kulakcik' | 'sag-karincik' | 'sol-kulakcik' | 'sol-karincik' | 'kapakciklar';
+export type CardId =
+  | 'alyuvar'
+  | 'akyuvar'
+  | 'trombosit'
+  | 'plazma'
+  | 'sag-kulakcik'
+  | 'sag-karincik'
+  | 'sol-kulakcik'
+  | 'sol-karincik'
+  | 'kapakciklar'
+  | 'akciger-atardamari'
+  | 'alveol'
+  | 'gaz-alisverisi'
+  | 'soluk-merkezi'
+  | 'hemoglobin';
 
 export interface ArchiveCard {
   id: CardId;
@@ -71,14 +85,44 @@ export const CARDS: Record<CardId, ArchiveCard> = {
     name: 'Kapakçıklar',
     text: 'Kulakçık ile karıncık arasında ve karıncıkların çıkışında bulunur. Kanın tek yönde akmasını sağlar.',
   },
+  // Oyun Aşaması 6 "Nefes Teslimatı": card texts approved by the teacher with the sample pictures (21 Dec 2026); a Biology teacher's check is welcome
+  'akciger-atardamari': {
+    id: 'akciger-atardamari',
+    name: 'Akciğer atardamarı',
+    text: 'Atardamar, kanı kalpten götüren damardır. Akciğer atardamarı oksijeni az kanı akciğerlere taşır; bu yüzden içindeki kan koyu renklidir.',
+  },
+  alveol: {
+    id: 'alveol',
+    name: 'Alveol (hava keseciği)',
+    text: 'Akciğerdeki çok küçük hava keseleridir. Duvarları çok incedir ve etrafı kılcal damarlarla sarılıdır.',
+  },
+  'gaz-alisverisi': {
+    id: 'gaz-alisverisi',
+    name: 'Gaz alışverişi',
+    text: 'Oksijen alveolden kana, karbondioksit kandan alveole geçer. Gazlar çok olduğu yerden az olduğu yere geçer (difüzyon).',
+  },
+  'soluk-merkezi': {
+    id: 'soluk-merkezi',
+    name: 'Soluk alma merkezi',
+    text: 'Beyindeki omurilik soğanında bulunur. Kanda karbondioksit artınca soluk almayı hızlandırır; böylece kanın gaz dengesi (homeostazi) korunur.',
+  },
+  hemoglobin: {
+    id: 'hemoglobin',
+    name: 'Hemoglobin',
+    text: 'Alyuvarlardaki demir içeren proteindir. Oksijeni bağlayıp taşır; oksijen bağlayınca kan parlak kırmızı olur.',
+  },
 };
 
 export interface MissionStep {
   card: CardId;
   task: string;
   hint: string;
-  /** Dört Oda: the step is done when Menti enters this room or passes this exit (İlk Damla: by scanning). */
-  goal?: { enter: RoomId } | { pass: string };
+  /**
+   * Dört Oda: the step is done when Menti enters this room or passes this exit (İlk Damla: by scanning a cell).
+   * Nefes Teslimatı also: scan an air sac, or load this many red blood cells next to the air sacs
+   * (`runner` = the runner speeds up when the step starts: more carbon dioxide in the blood).
+   */
+  goal?: { enter: RoomId } | { pass: string } | { scan: 'alveolus' } | { load: number; runner?: boolean };
 }
 
 export interface Mission {
@@ -98,6 +142,10 @@ export interface Mission {
   lead: string;
   /** Shown at the end of the mission and while roaming afterwards. */
   next: string;
+  /** Where Menti starts in the heart: in the vena cava (Dört Oda) or just before the right ventricle. */
+  start?: 'vena-cava' | 'sag-karincik';
+  /** Nefes Teslimatı: Menti's meter for oxygen and carbon dioxide and the evidence notebook. */
+  breath?: boolean;
 }
 
 export const ILK_DAMLA: Mission = {
@@ -155,11 +203,56 @@ export const DORT_ODA: Mission = {
   scene: 'heart',
   place: 'Kalp',
   lead: 'Menti kan akışıyla kalbe giriyor.',
+  next: 'Sıradaki görev: Nefes Teslimatı',
+};
+
+/**
+ * Oyun Aşaması 6 (plan approved 18 Dec 2026, with the step "Koşucu hızlanıyor" (A)): in the lungs Menti
+ * finds the air sacs, loads oxygen into red blood cells (they turn bright red, carbon dioxide goes to the
+ * air), then the runner speeds up: carbon dioxide rises, breathing speeds up, Menti loads more cells.
+ * Three observations go into the evidence notebook ("kanıtlarla ortaya koyabilme").
+ */
+export const NEFES: Mission = {
+  id: 'nefes-teslimati',
+  world: '11-biyoloji',
+  number: 3,
+  name: 'Nefes Teslimatı',
+  question: 'Kan akciğerde nasıl oksijen alır?',
+  outcome: { code: 'BİY.11.2.7', text: 'Solunum sisteminin homeostazinin sağlanmasındaki rolünü kanıtlarla ortaya koyabilme' },
+  steps: [
+    {
+      card: 'akciger-atardamari',
+      task: 'Kanı akciğerlere götür',
+      hint: 'Sağ karıncıktan akciğerlere giden damarı bul. Kapakçık kalp atışıyla açılınca geçersin.',
+      goal: { pass: 'rv-pa' },
+    },
+    { card: 'alveol', task: 'Bir hava keseciği tara', hint: 'Akciğerde duvardaki parlayan kabarcığa yaklaş, "Tara"yı basılı tut.', goal: { scan: 'alveolus' } },
+    {
+      card: 'gaz-alisverisi',
+      task: 'Alyuvarlara oksijen yükle',
+      hint: 'Parlayan hava keseciğine yaklaş ve "Yükle"yi basılı tut.',
+      goal: { load: 5 },
+    },
+    {
+      card: 'soluk-merkezi',
+      task: 'Karbondioksiti azalt',
+      hint: 'Koşucu hızlandı: kasları çok karbondioksit üretiyor. Hava keseciklerinde alyuvar yüklemeye devam et.',
+      goal: { load: 5, runner: true },
+    },
+    { card: 'hemoglobin', task: 'Oksijenli kanı kalbe ulaştır', hint: 'Akciğer toplardamarları kanı kalbin hangi odasına getirir?', goal: { enter: 'sol-kulakcik' } },
+  ],
+  summary:
+    'Akciğer atardamarı oksijeni az kanı akciğerlere getirir. Alveollerde oksijen kana, karbondioksit havaya geçer; hemoglobin oksijeni bağlar ve kan parlak kırmızı olur. Kanda karbondioksit artınca soluk alma merkezi soluk almayı hızlandırır. Böylece kanın gaz dengesi, yani iç denge (homeostazi) korunur.',
+  scene: 'heart',
+  place: 'Akciğer',
+  lead: 'Bir koşucu yarışıyor. Menti onun akciğerlerinde kana oksijen yüklüyor.',
   next: 'Sıradaki görev: yakında',
+  start: 'sag-karincik',
+  breath: true,
 };
 
 /** The world's missions in order. */
-export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA];
+export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES];
 export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
 
 /** Short messages Menti shows in the heart (Oyun Aşaması 5). The heart sound note was approved on 16 Dec 2026. */
@@ -172,6 +265,17 @@ export const HEART_NOTES = {
   lung: 'Akciğerdesin: kan burada oksijen alıyor, rengi açılıyor.',
   body: 'Vücut dokularındasın: kan hücrelere oksijen bırakıyor, rengi koyulaşıyor.',
   passed: (valve: string) => `${valve} geçildi.`,
+};
+
+/** Menti's messages in Nefes Teslimatı (Oyun Aşaması 6). */
+export const BREATH_NOTES = {
+  start: 'Sağ karıncığa geliyorsun. Bu kan vücuttan döndü: oksijeni az, karbondioksiti çok.',
+  lung: 'Akciğer kılcallarındasın: kan burada en yavaş akar. Duvardaki hava keseciklerine bak.',
+  left: 'Akciğerden çıktın. Kan dolaşıp yine akciğere gelecek; orada devam edersin.',
+  runner:
+    'Koşucu hızlandı! Kasları çok karbondioksit üretiyor. Kanda karbondioksit artınca soluk alma merkezi soluk almayı hızlandırıyor.',
+  loaded: (n: number, goal: number) => `Alyuvar oksijen aldı: ${n}/${goal}`,
+  evidence: (text: string) => `Kanıt defterine yazıldı: ${text}`,
 };
 
 /**
@@ -224,9 +328,34 @@ export function kindOfStep(m: Mission, step: number): TargetKind | null {
   return s && !s.goal ? (CARDS[s.card].kind ?? null) : null;
 }
 
+/** Nefes Teslimatı: what the step wants next to the air sacs ("Tara" or "Yükle"), or null. */
+export function breathWant(step: MissionStep | undefined): 'scan' | 'load' | null {
+  if (!step?.goal) return null;
+  if ('scan' in step.goal) return 'scan';
+  if ('load' in step.goal) return 'load';
+  return null;
+}
+
+/** How many red blood cells the step wants loaded (0 = not a loading step). */
+export function loadGoal(step: MissionStep | undefined): number {
+  return step?.goal && 'load' in step.goal ? step.goal.load : 0;
+}
+
 /** Dört Oda: does this heart event finish the step? */
 export function goalReached(step: MissionStep | undefined, e: { type: string; room?: RoomId; exitId?: string }): boolean {
   if (!step?.goal) return false;
   if ('enter' in step.goal) return e.type === 'enter' && e.room === step.goal.enter;
-  return e.type === 'pass' && e.exitId === step.goal.pass;
+  if ('pass' in step.goal) return e.type === 'pass' && e.exitId === step.goal.pass;
+  return false;
+}
+
+/**
+ * Nefes Teslimatı: how many observations are in the evidence notebook (see breath.ts EVIDENCE), from the
+ * cards found so far and the cells loaded in the current step (nothing new is saved for it):
+ * 1 = the first red blood cell turned bright, 2 = "Gaz alışverişi" found, 3 = "Soluk alma merkezi" found.
+ */
+export function evidenceFound(found: (id: CardId) => boolean, currentCard: CardId | null, loads: number): number {
+  if (found('soluk-merkezi')) return 3;
+  if (found('gaz-alisverisi')) return 2;
+  return currentCard === 'gaz-alisverisi' && loads > 0 ? 1 : 0;
 }
