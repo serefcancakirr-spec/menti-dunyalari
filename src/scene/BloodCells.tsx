@@ -4,10 +4,11 @@
  * capsule exist: a cell that falls far behind comes back far ahead, so a few hundred cells look like many.
  * Oyun Aşaması 4: platelets (small cell fragments), and the cell type the mission wants is marked: the
  * nearest one ahead becomes the target (it stays the target until it falls behind), see mission.ts.
+ * After Oyun Aşaması 6 (teacher's feedback): cells close to the camera are see-through (cell-fade.ts).
  */
 
 import { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import {
   AdditiveBlending,
   BufferAttribute,
@@ -22,6 +23,7 @@ import {
   Quaternion,
   Vector2,
   Vector3,
+  type MeshStandardMaterialParameters,
 } from 'three';
 import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { flowSpeed } from '../game/flow';
@@ -31,12 +33,15 @@ import { makeFrame, pointAt, VESSEL_RADIUS, type Vessel } from '../game/vessel';
 import { keepFromCamera, pushAside } from '../game/avoid';
 import type { Look } from '../game/looks';
 import { targetDistance, type TargetKind } from '../game/mission';
+import { depthOf, FadeSplit, fadeGeometry, fadeMaterial } from './cell-fade';
 
 const BEHIND = 14;
 const AHEAD = 70;
 const SPAN = BEHIND + AHEAD;
 /** Points between the camera (0) and the capsule (1) that are kept clear. */
 const SIGHT = [0.35, 0.68];
+/** The cell the mission marks (ringed) never fades below this, so it stays easy to see. */
+const TARGET_LEAST = 0.6;
 
 /** Biconcave disc profile (Evans–Fung shape), turned around its axis. */
 export function redCellGeometry(): LatheGeometry {
@@ -117,7 +122,11 @@ function makeCells(count: number, seed: number, near: (r: () => number) => numbe
   }));
 }
 
-function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<InstancedMesh | null>, kind: TargetKind) {
+function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<InstancedMesh | null>, see: React.RefObject<InstancedMesh | null>, kind: TargetKind, colours: Float32Array | null = null) {
+  const camera = useThree((s) => s.camera);
+  const look = useMemo(() => new Vector3(), []);
+  const split = useMemo(() => new FadeSplit(cells.length), [cells]);
+  const colour = useMemo(() => new Color(), []);
   const frame = useMemo(makeFrame, []);
   const pos = useMemo(() => new Vector3(), []);
   const keep = useMemo(() => ({ pos: new Vector3(), best: new Vector3(), along: 0, dx: 0, dy: 0, d: 0, flow: 1, bAlong: 0, bdx: 0, bdy: 0, bd: 0, bFlow: 1 }), []);
@@ -134,6 +143,8 @@ function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<Inst
     const current = wanted && t.kind === kind ? t.index : -1;
     let currentOk = false;
     let best = -1;
+    split.begin();
+    camera.getWorldDirection(look);
     for (let i = 0; i < cells.length; i++) {
       const c = cells[i];
       c.s += v * c.flow * dt;
@@ -169,9 +180,9 @@ function useCellMotion(vessel: Vessel, cells: Cell[], mesh: React.RefObject<Inst
       }
       q.setFromAxisAngle(c.axis, c.turn);
       m.compose(pos, q, one);
-      im.setMatrixAt(i, m);
+      split.add(im, m, colours ? colour.fromArray(colours, i * 3) : null, depthOf(pos, camera, look), i === current ? TARGET_LEAST : 0);
     }
-    im.instanceMatrix.needsUpdate = true;
+    split.end(im, see.current);
     if (!wanted) {
       if (t.kind === kind) Object.assign(t, { active: false, kind: null, index: -1 });
       return;
@@ -190,6 +201,7 @@ export function RedCells({ vessel, count, look }: { vessel: Vessel; count: numbe
   const geometry = useMemo(redCellGeometry, []);
   const cells = useMemo(() => makeCells(count, 11, (r) => VESSEL_RADIUS * 0.86 * Math.sqrt(r()), [0.78, 1.0]), [count]);
   const mesh = useRef<InstancedMesh>(null);
+  const see = useRef<InstancedMesh>(null);
   const colours = useMemo(() => {
     const rand = seeded(3);
     const c = new Color();
@@ -201,37 +213,57 @@ export function RedCells({ vessel, count, look }: { vessel: Vessel; count: numbe
     }
     return arr;
   }, [count, look]);
-  useCellMotion(vessel, cells, mesh, 'red');
+  // the meshes' own colour lists (the cells are sorted into them again every frame)
+  const solidColours = useMemo(() => colours.slice(), [colours]);
+  const seeColours = useMemo(() => colours.slice(), [colours]);
+  const params = { color: '#ffffff', roughness: look.redCells.roughness, metalness: 0, emissive: '#2a0205', emissiveIntensity: look.redCells.glow };
+  const seeGeometry = useMemo(() => fadeGeometry(geometry, count), [geometry, count]);
+  const seeMaterial = useMemo(() => fadeMaterial(params), [look]);
+  useCellMotion(vessel, cells, mesh, see, 'red', colours);
   return (
-    <instancedMesh ref={mesh} args={[geometry, undefined, count]} frustumCulled={false}>
-      <meshStandardMaterial color="#ffffff" roughness={look.redCells.roughness} metalness={0} emissive="#2a0205" emissiveIntensity={look.redCells.glow} />
-      <instancedBufferAttribute attach="instanceColor" args={[colours, 3]} />
-    </instancedMesh>
+    <>
+      <instancedMesh ref={mesh} args={[geometry, undefined, count]} frustumCulled={false}>
+        <meshStandardMaterial {...params} />
+        <instancedBufferAttribute attach="instanceColor" args={[solidColours, 3]} />
+      </instancedMesh>
+      <instancedMesh ref={see} args={[seeGeometry, seeMaterial, count]} frustumCulled={false} count={0}>
+        <instancedBufferAttribute attach="instanceColor" args={[seeColours, 3]} />
+      </instancedMesh>
+    </>
   );
 }
+
+/** One cell kind without its own colours: the solid cells and the see-through ones near the camera. */
+function PlainCells({ vessel, cells, geometry, params, kind }: { vessel: Vessel; cells: Cell[]; geometry: BufferGeometry; params: MeshStandardMaterialParameters; kind: TargetKind }) {
+  const mesh = useRef<InstancedMesh>(null);
+  const see = useRef<InstancedMesh>(null);
+  const count = cells.length;
+  const seeGeometry = useMemo(() => fadeGeometry(geometry, count), [geometry, count]);
+  const seeMaterial = useMemo(() => fadeMaterial(params), []);
+  useCellMotion(vessel, cells, mesh, see, kind);
+  return (
+    <>
+      <instancedMesh ref={mesh} args={[geometry, undefined, count]} frustumCulled={false}>
+        <meshStandardMaterial {...params} />
+      </instancedMesh>
+      <instancedMesh ref={see} args={[seeGeometry, seeMaterial, count]} frustumCulled={false} count={0} />
+    </>
+  );
+}
+
+const WHITE = { color: '#efe3cf', roughness: 0.75, emissive: '#4a3a2a', emissiveIntensity: 0.35 };
+const PLATELET = { color: '#f2d7a6', roughness: 0.6, emissive: '#5a3a14', emissiveIntensity: 0.5 };
 
 export function WhiteCells({ vessel, count }: { vessel: Vessel; count: number }) {
   const geometry = useMemo(whiteCellGeometry, []);
   const cells = useMemo(() => makeCells(count, 29, (r) => VESSEL_RADIUS * (0.72 + 0.08 * r()), [0.45, 0.6]), [count]);
-  const mesh = useRef<InstancedMesh>(null);
-  useCellMotion(vessel, cells, mesh, 'white');
-  return (
-    <instancedMesh ref={mesh} args={[geometry, undefined, count]} frustumCulled={false}>
-      <meshStandardMaterial color="#efe3cf" roughness={0.75} emissive="#4a3a2a" emissiveIntensity={0.35} />
-    </instancedMesh>
-  );
+  return <PlainCells vessel={vessel} cells={cells} geometry={geometry} params={WHITE} kind="white" />;
 }
 
 export function Platelets({ vessel, count }: { vessel: Vessel; count: number }) {
   const geometry = useMemo(plateletGeometry, []);
   const cells = useMemo(() => makeCells(count, 53, (r) => VESSEL_RADIUS * 0.8 * Math.sqrt(r()), [0.8, 1.0]), [count]);
-  const mesh = useRef<InstancedMesh>(null);
-  useCellMotion(vessel, cells, mesh, 'platelet');
-  return (
-    <instancedMesh ref={mesh} args={[geometry, undefined, count]} frustumCulled={false}>
-      <meshStandardMaterial color="#f2d7a6" roughness={0.6} emissive="#5a3a14" emissiveIntensity={0.5} />
-    </instancedMesh>
-  );
+  return <PlainCells vessel={vessel} cells={cells} geometry={geometry} params={PLATELET} kind="platelet" />;
 }
 
 /** A soft round dot (so the specks are not little squares). */
