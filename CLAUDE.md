@@ -36,9 +36,11 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 5: logic 61/61, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 54/54, oyun5-test 41/41, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
-  holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes).
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 6: logic 68/68, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
+  holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes);
+  oyun6-test plays "Nefes Teslimatı" (steers to the marked air sac by `data-alv-dx/dy`, holds E / R there when `data-alv-in` is true) and
+  checks the layout of the runner's step with progress put in storage before the page opens.
   The browser tests pick a mission's button inside its card (`[data-testid=mission-ilk-damla] [data-testid=button-start]`). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
@@ -50,8 +52,13 @@ Reply in the language the teacher writes in (usually Turkish).
   step up from medium at 50+ fps since Oyun Aşaması 2), `fps.ts` (smoothness meter), `joystick.ts`, `avoid.ts` (cells make way for the capsule
   and keep the camera's view clear), `looks.ts` (the vessel's only look A "Derin kırmızı", blinking), `worlds.ts` (grades, subjects, game types,
   the 21 worlds, which are open, addresses `?sinif=11` / `?dunya=11-biyoloji`), `problem.ts` (messages when the 3D part stops),
-  `mission.ts` (missions "İlk Damla" and "Dört Oda": steps and goals, archive card texts approved by the teacher, outcome BİY.11.2.6,
-  scanning rules, Menti's heart notes `HEART_NOTES`), `heart.ts` (Oyun Aşaması 5: the heart as a closed loop of rooms (spheres) and tubes,
+  `mission.ts` (missions "İlk Damla", "Dört Oda" and "Nefes Teslimatı": steps and goals, archive card texts approved by the teacher,
+  outcomes BİY.11.2.6 / BİY.11.2.7, scanning rules, Menti's notes `HEART_NOTES` and `BREATH_NOTES`, `evidenceFound`), `breath.ts`
+  (Oyun Aşaması 6: the air sacs along the lung part (`createAlveoli`, never straight up or down), the air sac to go to
+  (`nearestAlveolus`, `LOAD_RANGE`), "Yükle" (`LOAD_SECONDS` per cell), slower swimming in the lung capillaries (`LUNG_SLOW`, `LOAD_SLOW`),
+  Menti's meter (`co2Of`, `levelOf`: only "az / normal / çok", never numbers; the runner's extra carbon dioxide `RUNNER_EXTRA`,
+  breathing faster while it is "çok"), the three observations of the evidence notebook `EVIDENCE`; imports only types from heart.ts so the
+  HUD does not pull the 3D library into the first page), `heart.ts` (Oyun Aşaması 5: the heart as a closed loop of rooms (spheres) and tubes,
   exits with signposts, valves opening with the beat (`valveOpen`: "lüp" closes the atrioventricular valves and opens the half-moon
   valves, "dup" the other way round), oxygen along the way, Menti's movement `stepHeart`, the cells' flow line), `progress.ts`
   (saved progress). `tests/data/biy11-outcomes.json` = the official 11th grade Biology outcome list (from tymm.meb.gov.tr, copied from
@@ -62,14 +69,18 @@ Reply in the language the teacher writes in (usually Turkish).
   `menti-parts.tsx` (3D Menti head with the painted white blaze and cheek patches, blinking eyes, dark-blue outlines, arms),
   `Heart.tsx` (rooms with openings cut in a sphere, tube walls per zone, lungs with air sacs (`makeLungTexture`), heart muscle
   (`makeMuscleTexture`), valves with leaflets, closed wrong exits, signposts (only the current room's), red cells coloured by oxygen),
-  `HeartPlayer.tsx` (movement, camera and lights in the heart; reports events: enter, pass, wait, wrong, wall, zone),
+  `HeartPlayer.tsx` (movement, camera and lights in the heart; reports events: enter, pass, wait, wrong, wall, zone; start place per mission;
+  in Nefes Teslimatı the nearest air sac and the slower lungs), `Lungs.tsx` (Oyun Aşaması 6: breathing air sacs with a rim, fading near the
+  camera, the ring on the air sac to go to, `BreathDriver` (fills "Tara"/"Yükle" there), `GasPuffs` (oxygen dots into the blood, grey
+  carbon dioxide dots into the air sac); `HeartCells` puts every loaded red cell in front of Menti and makes it bright red),
   `MentiCapsule.tsx` (Menti in a glass capsule, hands on a control handle; the diver Menti 2 of Oyun Aşaması 2 is in git history,
   tag `backup/before-oyun-3`), `GameCanvas.tsx` also reports a lost graphics context, `Player.tsx` (movement, intro camera swing, chase camera, lights from the look).
 - `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen with one card
   per mission (`mission-<id>`: status, outcome, start button, its Menti Arşivi), "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
   "Yeni sürüm var" with "Düşük kalitede yeniden dene", "Sayfayı yenile", "Dünyalara dön"), `MissionUI.tsx` ("Tara" button,
-  new card, Menti Arşivi, mission finished), HUD (mission box) (smoothness meter,
-  quality buttons, sound, pause; Menti's short note `hud-note` in the heart), stick and boost button. `src/audio/heartbeat.ts` Web Audio
+  "Yükle" button (`button-load`, R key), new card, Menti Arşivi, the evidence notebook (`button-evidence` "Kanıt · n/3" beside "Arşiv",
+  `evidence-overlay`), mission finished (with the evidence in Nefes Teslimatı)), HUD (mission box with Menti's meter `breath-meter` in
+  Nefes Teslimatı) (smoothness meter, quality buttons, sound, pause; Menti's short note `hud-note` in the heart), stick and boost button. `src/audio/heartbeat.ts` Web Audio
   heartbeat and flow rumble, created only after the first tap.
 
 ## Where we are
@@ -104,7 +115,18 @@ Reply in the language the teacher writes in (usually Turkish).
   it through when it opens (no timing skill needed); wrong exits are closed walls, Menti swims back a little and explains why.
   Cards: Sağ kulakçık, Sağ karıncık, Sol kulakçık, Sol karıncık (entering each room) and Kapakçıklar (through the aortic valve); then the
   summary of the small and big circulation; free roaming in the loop. Both missions can be played in any order; same saved key and shape
-  (new card ids, mission key `11-biyoloji/dort-oda`). Backup tag `backup/before-oyun-5` (local only).
+  (new card ids, mission key `11-biyoloji/dort-oda`). Backup tag `backup/before-oyun-5` (local only); merged into `main` (PR #6), deployed,
+  tested on the tablet and approved by the teacher ("Denedim, çalışıyor"). The test runner now counts a browser test that stops early as a failure.
+- Oyun Aşaması 6 (plan approved 18 Dec 2026 with A = the runner's step stays in this mission; sample pictures, the five card texts and
+  the extra notes approved 21 Dec 2026): mission 3 "Nefes Teslimatı: Kan akciğerde nasıl oksijen alır?" (BİY.11.2.7, the design document's
+  mission 3). Menti starts just before the right ventricle: 1) through the pulmonary valve (card Akciğer atardamarı: an artery with
+  blood poor in oxygen), 2) "Tara" at a marked air sac in the lungs (Alveol), 3) "Yükle" next to the air sacs: 5 red cells turn bright
+  red, oxygen dots go in, carbon dioxide out (Gaz alışverişi), 4) "Koşucu hızlanıyor": carbon dioxide "çok", the air sacs breathe faster,
+  5 more cells bring it back (Soluk alma merkezi), 5) into the left atrium (Hemoglobin). Evidence notebook (3 observations, worked out
+  from the cards and the cells loaded in the step: nothing new is saved). Same saved key and shape (mission key `11-biyoloji/nefes-teslimati`).
+  Backup tag `backup/before-oyun-6` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
-  and finds the blood's way through the four chambers and valves), then one world of another game type per grade, then the rest. Biology target: BİY.11.2.6, BİY.11.2.7
+  and finds the blood's way through the four chambers and valves; the design document adds 6 Nefes Teslimatı, then 7 Kas Acil Durumu
+  (leg muscle capillaries, oxygen for the working muscle) and 8 Tam Tur (a full loop without guide, the map of both circulations),
+  each with its own approval), then one world of another game type per grade, then the rest. Biology target: BİY.11.2.6, BİY.11.2.7
   (check the codes against the official list before writing missions).

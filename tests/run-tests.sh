@@ -30,6 +30,8 @@ node "$T/browser/oyun4-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun4-test.lo
 echo "oyun4-test: $(grep -c '^PASS' "$OUT/oyun4-test.log") pass, $(grep -c '^FAIL' "$OUT/oyun4-test.log") fail"
 node "$T/browser/oyun5-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun5-test.log" 2>&1 || grep -qE "^[0-9]+ pass, [0-9]+ fail$" "$OUT/oyun5-test.log" || echo "FAIL the test stopped early (see the log)" >> "$OUT/oyun5-test.log"
 echo "oyun5-test: $(grep -c '^PASS' "$OUT/oyun5-test.log") pass, $(grep -c '^FAIL' "$OUT/oyun5-test.log") fail"
+node "$T/browser/oyun6-test.cjs" "http://127.0.0.1:$PORT/" > "$OUT/oyun6-test.log" 2>&1 || grep -qE "^[0-9]+ pass, [0-9]+ fail$" "$OUT/oyun6-test.log" || echo "FAIL the test stopped early (see the log)" >> "$OUT/oyun6-test.log"
+echo "oyun6-test: $(grep -c '^PASS' "$OUT/oyun6-test.log") pass, $(grep -c '^FAIL' "$OUT/oyun6-test.log") fail"
 { kill "$SERVER"; wait "$SERVER"; } 2>/dev/null
 
 echo "== 4. website test: built like the GitHub Pages workflow (/menti-dunyalari/)"

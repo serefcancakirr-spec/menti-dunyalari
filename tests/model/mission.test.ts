@@ -11,7 +11,7 @@ test('"İlk Damla": the four parts of blood in order, one card each, in the 11th
   assert.deepEqual(ILK_DAMLA.steps.map((s) => s.card), ['alyuvar', 'akyuvar', 'trombosit', 'plazma']);
   assert.deepEqual(ILK_DAMLA.steps.map((_, i) => kindOfStep(ILK_DAMLA, i)), ['red', 'white', 'platelet', 'plasma']);
   assert.equal(kindOfStep(ILK_DAMLA, 4), null);
-  assert.deepEqual(MISSIONS.map((m) => m.id), ['ilk-damla', 'dort-oda']);
+  assert.deepEqual(MISSIONS.map((m) => m.id), ['ilk-damla', 'dort-oda', 'nefes-teslimati']);
   assert.equal(missionById('dort-oda'), DORT_ODA);
   assert.equal(ILK_DAMLA.scene, 'vessel');
   assert.equal(ILK_DAMLA.next, 'Sıradaki görev: Dört Oda');
@@ -29,9 +29,12 @@ test('card texts are the ones the teacher approved', () => {
 test('the outcome code and its text are the official ones (11th grade Biology frame plan)', () => {
   // (the test runs from tests/out, the list is in tests/data)
   const list = (JSON.parse(readFileSync(join(__dirname, '..', 'data', 'biy11-outcomes.json'), 'utf8')) as { outcomes: { code: string; cikti: string }[] }).outcomes;
-  const o = list.find((x) => x.code === ILK_DAMLA.outcome.code);
-  assert.ok(o, 'code is in the official list');
-  assert.equal(o!.cikti, ILK_DAMLA.outcome.text);
+  for (const m of MISSIONS) {
+    const o = list.find((x) => x.code === m.outcome.code);
+    assert.ok(o, `${m.id}: code is in the official list`);
+    assert.equal(o!.cikti, m.outcome.text);
+  }
+  assert.equal(MISSIONS.find((m) => m.id === 'nefes-teslimati')!.outcome.code, 'BİY.11.2.7');
   for (const m of MISSIONS) assert.ok(!JSON.stringify(m).includes('onaylı'));
 });
 
@@ -93,7 +96,7 @@ test('"Dört Oda": the blood\'s way through the four rooms of the heart, one car
   const exits = Object.values(heart.rooms).flatMap((r) => r.exits.map((e) => e.id));
   for (const s of DORT_ODA.steps) {
     const g = s.goal!;
-    assert.ok('enter' in g ? !!heart.rooms[g.enter] : exits.includes(g.pass));
+    assert.ok('enter' in g ? !!heart.rooms[g.enter] : 'pass' in g && exits.includes(g.pass));
   }
   assert.deepEqual(DORT_ODA.steps.map((_, i) => kindOfStep(DORT_ODA, i)), [null, null, null, null, null]);
   for (const s of DORT_ODA.steps) assert.ok(s.task.length > 5 && s.hint.length > 20);

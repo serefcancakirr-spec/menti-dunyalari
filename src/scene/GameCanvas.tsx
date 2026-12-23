@@ -10,6 +10,8 @@ import { createVessel } from '../game/vessel';
 import { createFlowLine, createHeart, type HeartEvent } from '../game/heart';
 import { HeartCells, HeartWalls } from './Heart';
 import { HeartPlayer } from './HeartPlayer';
+import { Alveoli, alveolusCentres, BreathDriver, GasPuffs, type BreathEvent } from './Lungs';
+import { createAlveoli } from '../game/breath';
 import { Platelets, RedCells, Specks, WhiteCells } from './BloodCells';
 import { ScanDriver, TargetMarker } from './Mission3D';
 import type { TargetKind } from '../game/mission';
@@ -60,17 +62,39 @@ function VesselWorld({ quality, onScanned }: { quality: Quality; onScanned: (kin
   );
 }
 
-/** The heart of Dört Oda (Oyun Aşaması 5). */
-function HeartWorld({ quality, onHeartEvent }: { quality: Quality; onHeartEvent: (e: HeartEvent) => void }) {
+/** The heart of Dört Oda (Oyun Aşaması 5) and Nefes Teslimatı (Oyun Aşaması 6: with the air sacs in the lungs). */
+function HeartWorld({
+  quality,
+  onHeartEvent,
+  breath,
+  start,
+  onBreath,
+}: {
+  quality: Quality;
+  onHeartEvent: (e: HeartEvent) => void;
+  breath: boolean;
+  start: 'vena-cava' | 'sag-karincik';
+  onBreath: (e: BreathEvent) => void;
+}) {
   const heart = useMemo(createHeart, []);
   const line = useMemo(() => createFlowLine(heart), [heart]);
+  const alveoli = useMemo(() => (breath ? createAlveoli(heart) : undefined), [heart, breath]);
+  const centres = useMemo(() => (alveoli ? alveolusCentres(heart, alveoli) : []), [heart, alveoli]);
+  const angles = useMemo(() => alveoli?.map((a) => a.angle), [alveoli]);
   const q = QUALITY_SETTINGS[quality];
   const cells = Math.round(q.redCells * 0.6);
   return (
     <>
       <HeartWalls heart={heart} perUnit={q.tubeSegments / 300} radial={q.radialSegments} />
-      <HeartCells key={`heart-cells-${cells}`} line={line} count={cells} />
-      <HeartPlayer heart={heart} line={line} look={LOOK} onBeat={(s) => gameAudio.beat(s)} onEvent={onHeartEvent} />
+      <HeartCells key={`heart-cells-${cells}`} line={line} count={cells} alveolusAngles={angles} />
+      {alveoli && (
+        <>
+          <Alveoli centres={centres} />
+          <GasPuffs centres={centres} />
+          <BreathDriver onBreath={onBreath} />
+        </>
+      )}
+      <HeartPlayer heart={heart} line={line} look={LOOK} onBeat={(s) => gameAudio.beat(s)} onEvent={onHeartEvent} start={start} alveoli={alveoli} />
     </>
   );
 }
@@ -81,12 +105,18 @@ export default function GameCanvas({
   onLost,
   onScanned,
   onHeartEvent,
+  breath = false,
+  start = 'vena-cava',
+  onBreath = () => {},
 }: {
   quality: Quality;
   scene: 'vessel' | 'heart';
   onLost: () => void;
   onScanned: (kind: TargetKind) => void;
   onHeartEvent: (e: HeartEvent) => void;
+  breath?: boolean;
+  start?: 'vena-cava' | 'sag-karincik';
+  onBreath?: (e: BreathEvent) => void;
 }) {
   const q = QUALITY_SETTINGS[quality];
   const dpr = Math.min(q.dpr, typeof window === 'undefined' ? 1 : window.devicePixelRatio || 1);
@@ -106,7 +136,7 @@ export default function GameCanvas({
       <ContextWatch onLost={onLost} />
       <ambientLight color="#ff9a9a" intensity={LOOK.lights.ambient} />
       <hemisphereLight args={['#ff8f7a', '#2a0006', LOOK.lights.hemisphere]} />
-      {scene === 'heart' ? <HeartWorld quality={quality} onHeartEvent={onHeartEvent} /> : <VesselWorld quality={quality} onScanned={onScanned} />}
+      {scene === 'heart' ? <HeartWorld quality={quality} onHeartEvent={onHeartEvent} breath={breath} start={start} onBreath={onBreath} /> : <VesselWorld quality={quality} onScanned={onScanned} />}
       <Probe />
       {q.bloom && (
         <EffectComposer multisampling={0}>

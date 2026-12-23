@@ -24,9 +24,12 @@ import {
   type FlowLine,
   type Heart,
   type HeartEvent,
+  type HeartPlace,
+  zoneAt,
 } from '../game/heart';
+import { LOAD_SLOW, LUNG_SLOW, nearestAlveolus, type Alveolus } from '../game/breath';
 import type { Look } from '../game/looks';
-import { boosting, runtime, steering } from '../game/runtime';
+import { boosting, input, loading, runtime, steering } from '../game/runtime';
 import { MentiCapsule } from './MentiCapsule';
 
 const STEER_SPEED = 3.4;
@@ -34,19 +37,34 @@ const INTRO_SECONDS = 2.8;
 /** Signposts of the next room show this far before its entry. */
 const SIGNS_AHEAD = 14;
 
+/** Where a mission starts: in the vena cava (Dört Oda) or in the neck just before the right ventricle (Nefes Teslimatı). */
+function startPlace(heart: Heart, start: 'vena-cava' | 'sag-karincik'): HeartPlace {
+  if (start === 'sag-karincik') {
+    const rv = heart.pieces.indexOf(heart.rooms['sag-karincik']);
+    return { piece: rv - 1, s: 0.5, x: 0, y: 0 };
+  }
+  return heartStart(heart);
+}
+
 export function HeartPlayer({
   heart,
   line,
   look,
   onBeat,
   onEvent,
+  start = 'vena-cava',
+  alveoli,
 }: {
   heart: Heart;
   line: FlowLine;
   look: Look;
   onBeat?: (strength: number) => void;
   onEvent: (e: HeartEvent) => void;
+  start?: 'vena-cava' | 'sag-karincik';
+  /** Nefes Teslimatı: the air sacs (Menti slows down in the lungs and finds the air sac to go to). */
+  alveoli?: Alveolus[];
 }) {
+  const lungIndex = useMemo(() => heart.pieces.findIndex((p) => p.kind === 'tube' && p.zones.some((z) => z.kind === 'lung')), [heart]);
   const capsule = useRef<Group>(null);
   const headLight = useRef<PointLight>(null);
   const aheadLight = useRef<PointLight>(null);
@@ -55,7 +73,7 @@ export function HeartPlayer({
   const frame = useMemo(makeTubeFrame, []);
   const tmp = useMemo(
     () => ({
-      at: heartStart(heart),
+      at: startPlace(heart, start),
       pos: new Vector3(),
       want: new Vector3(),
       front: new Vector3(),
@@ -69,7 +87,7 @@ export function HeartPlayer({
       vy: 0,
       first: true,
     }),
-    [heart],
+    [heart, start],
   );
 
   useFrame((_, delta) => {
@@ -85,7 +103,13 @@ export function HeartPlayer({
     // forward with the flow (slower in the wide rooms), across with the stick
     const boost = boosting();
     const piece = heart.pieces[tmp.at.piece];
-    const speed = capsuleSpeed(runtime.phase, boost) * (piece.kind === 'room' ? ROOM_FLOW : 1);
+    let speed = capsuleSpeed(runtime.phase, boost) * (piece.kind === 'room' ? ROOM_FLOW : 1);
+    // Nefes Teslimatı: the blood is slowest in the lung capillaries, and Menti almost stops while it works at an air sac
+    const b = runtime.breath;
+    if (alveoli && piece.kind === 'tube' && tmp.at.piece === lungIndex && zoneAt(piece, tmp.at.s) === 'lung') {
+      const working = !!b.want && b.inRange && (loading() || input.scanTouch || input.scanKey);
+      speed *= working ? LOAD_SLOW : LUNG_SLOW;
+    }
     const st = steering();
     const k = 1 - Math.exp(-dt * 8);
     tmp.vx += (st.x * STEER_SPEED - tmp.vx) * k;
@@ -98,6 +122,19 @@ export function HeartPlayer({
       if (r.event) onEvent(r.event);
     }
     const at = tmp.at;
+    if (alveoli && at.piece === lungIndex) {
+      b.s = at.s;
+      const n = nearestAlveolus(alveoli, at.s, at.x, at.y);
+      b.near = n ? n.index : -1;
+      b.inRange = !!n && n.inRange;
+      b.along = n ? n.along : 0;
+      b.dx = n ? n.dx : 0;
+      b.dy = n ? n.dy : 0;
+    } else {
+      b.s = -1;
+      b.near = -1;
+      b.inRange = false;
+    }
     runtime.offsetX = at.x;
     runtime.offsetY = at.y;
     runtime.flowG = heartFlowG(heart, line, at);
@@ -107,6 +144,7 @@ export function HeartPlayer({
     const here = heart.pieces[at.piece];
     const h = runtime.heart;
     h.piece = here.id;
+    h.zone = here.kind === 'tube' ? zoneAt(here, at.s) : '';
     h.atWall = runtime.atWall;
     h.oxygen = heartOxygen(heart, at);
     if (here.kind === 'room') {

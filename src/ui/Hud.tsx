@@ -9,7 +9,8 @@ import { gameAudio } from '../audio/heartbeat';
 import { autoAdjust, chooseByHand, QUALITIES, QUALITY_NAMES, type AutoState } from '../game/quality';
 import { meter, runtime } from '../game/runtime';
 import { BoostButton, Stick } from './Stick';
-import { ScanButton } from './MissionUI';
+import { LoadButton, ScanButton } from './MissionUI';
+import { breathingFast, co2Of, levelOf } from '../game/breath';
 import { MentiArt } from '../menti/menti-art';
 
 /** What the mission box shows (Oyun Aşaması 4). */
@@ -26,6 +27,10 @@ export interface MissionView {
   place: string;
   /** Oyun Aşaması 5: a short message from Menti ('' = none). */
   note: string;
+  /** Oyun Aşaması 6: the "Yükle" button is shown. */
+  loading?: boolean;
+  /** Oyun Aşaması 6: Menti's meter (oxygen, carbon dioxide, breathing) and the evidence notebook (found / total). */
+  breath?: { evidence: number; total: number };
 }
 
 const TICK_MS = 250;
@@ -42,14 +47,16 @@ export function Hud({
   onPause,
   mission,
   onArchive,
+  onEvidence,
 }: {
   auto: AutoState;
   setAuto: (s: AutoState | ((s: AutoState) => AutoState)) => void;
   onPause: () => void;
   mission: MissionView;
   onArchive: () => void;
+  onEvidence?: () => void;
 }) {
-  const [stats, setStats] = useState({ now: 0, avg: 0, low: 0, seconds: 0, distance: 0, x: 0, y: 0, speed: 0, scan: 0, ready: false, slowed: false, target: '', tdist: 0, tdx: 0, tdy: 0, talong: 0, piece: '', wall: false, exit: '', valve: 0, wdx: 0, wdy: 0, xdx: 0, xdy: 0, oxygen: 0, room: '' });
+  const [stats, setStats] = useState({ now: 0, avg: 0, low: 0, seconds: 0, distance: 0, x: 0, y: 0, speed: 0, scan: 0, ready: false, slowed: false, target: '', tdist: 0, tdx: 0, tdy: 0, talong: 0, piece: '', wall: false, exit: '', valve: 0, wdx: 0, wdy: 0, xdx: 0, xdy: 0, oxygen: 0, room: '', zone: '', co2: 0, alvNear: -1, alvIn: false, alvAlong: 0, alvDx: 0, alvDy: 0, alvS: -1, loads: 0 });
   const [muted, setMuted] = useState(gameAudio.muted);
 
   useEffect(() => {
@@ -83,6 +90,15 @@ export function Hud({
         xdy: runtime.heart.wrongDy,
         oxygen: runtime.heart.oxygen,
         room: runtime.heartRoom,
+        zone: runtime.heart.zone,
+        co2: co2Of(runtime.heart.oxygen, runtime.breath.extra),
+        alvNear: runtime.breath.near,
+        alvIn: runtime.breath.inRange,
+        alvAlong: runtime.breath.along,
+        alvDx: runtime.breath.dx,
+        alvDy: runtime.breath.dy,
+        alvS: runtime.breath.s,
+        loads: runtime.breath.loads,
       });
       ticks++;
       if (ticks % 2 === 0) {
@@ -99,7 +115,7 @@ export function Hud({
   const enough = stats.seconds >= 2;
 
   return (
-    <div className="hud">
+    <div className={`hud${mission.scanning || mission.loading ? ' has-action' : ''}`}>
       <div className="hud-place" data-testid="hud-place">
         <span className="heart" aria-hidden="true" />
         <div className="hud-mission" data-testid="hud-mission">
@@ -118,6 +134,7 @@ export function Hud({
               {mission.hint}
             </div>
           )}
+          {mission.breath && <BreathMeter oxygen={stats.oxygen} co2={stats.co2} />}
           <div className="hud-where">Mikro Dünya · {mission.place}</div>
         </div>
       </div>
@@ -177,15 +194,27 @@ export function Hud({
           <button type="button" data-testid="button-pause" onClick={onPause}>
             Duraklat
           </button>
-          <button type="button" className="hud-archive" data-testid="button-archive" onClick={onArchive}>
-            Menti Arşivi · {mission.found}/{mission.total}
-          </button>
+          {mission.breath ? (
+            <>
+              <button type="button" data-testid="button-archive" onClick={onArchive}>
+                Arşiv · {mission.found}/{mission.total}
+              </button>
+              <button type="button" data-testid="button-evidence" onClick={onEvidence}>
+                Kanıt · {mission.breath.evidence}/{mission.breath.total}
+              </button>
+            </>
+          ) : (
+            <button type="button" className="hud-archive" data-testid="button-archive" onClick={onArchive}>
+              Menti Arşivi · {mission.found}/{mission.total}
+            </button>
+          )}
         </div>
       </div>
 
       <div className="controls">
         <Stick />
         {mission.scanning && <ScanButton />}
+        {mission.loading && <LoadButton />}
         <BoostButton />
       </div>
 
@@ -210,6 +239,7 @@ export function Hud({
         data-target-dy={stats.tdy.toFixed(2)}
         data-piece={stats.piece}
         data-room={stats.room}
+        data-zone={stats.zone}
         data-wall={String(stats.wall)}
         data-exit={stats.exit}
         data-valve={stats.valve.toFixed(2)}
@@ -218,7 +248,50 @@ export function Hud({
         data-wrong-dx={stats.xdx.toFixed(2)}
         data-wrong-dy={stats.xdy.toFixed(2)}
         data-oxygen={stats.oxygen.toFixed(2)}
+        data-co2={stats.co2.toFixed(2)}
+        data-alv={stats.alvNear}
+        data-alv-in={String(stats.alvIn)}
+        data-alv-along={stats.alvAlong.toFixed(2)}
+        data-alv-dx={stats.alvDx.toFixed(2)}
+        data-alv-dy={stats.alvDy.toFixed(2)}
+        data-lung-s={stats.alvS.toFixed(2)}
+        data-loads={stats.loads}
       />
+    </div>
+  );
+}
+
+/**
+ * Oyun Aşaması 6: Menti's meter for the blood around it. It is the game's own simple model, so it shows
+ * only "az / normal / çok" (never numbers), and whether breathing is normal or fast.
+ */
+function BreathMeter({ oxygen, co2 }: { oxygen: number; co2: number }) {
+  const o2 = levelOf(oxygen);
+  const c = levelOf(co2);
+  const fast = breathingFast(co2);
+  return (
+    <div className="meter" data-testid="breath-meter" data-o2={o2} data-co2={c} data-breathing={fast ? 'hızlı' : 'normal'}>
+      <div className="meter-row">
+        <span className="meter-name">Oksijen</span>
+        <span className="meter-bar" aria-hidden="true">
+          <span className="meter-fill is-o2" style={{ width: `${Math.round(8 + 92 * oxygen)}%` }} />
+        </span>
+        <span className="meter-level" data-testid="meter-o2">
+          {o2}
+        </span>
+      </div>
+      <div className="meter-row">
+        <span className="meter-name">Karbondioksit</span>
+        <span className="meter-bar" aria-hidden="true">
+          <span className="meter-fill is-co2" style={{ width: `${Math.round(8 + 92 * co2)}%` }} />
+        </span>
+        <span className="meter-level" data-testid="meter-co2">
+          {c}
+        </span>
+      </div>
+      <div className={`meter-breath${fast ? ' is-fast' : ''}`} data-testid="meter-breathing">
+        Soluk alma: {fast ? 'hızlı' : 'normal'}
+      </div>
     </div>
   );
 }

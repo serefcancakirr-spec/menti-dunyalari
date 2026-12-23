@@ -1,7 +1,25 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { gameAudio } from './audio/heartbeat';
 import { keysVector } from './game/joystick';
-import { CARDS, firstStep, goalReached, HEART_NOTES, ILK_DAMLA, kindOfStep, missionById, type CardId, type Mission, type TargetKind } from './game/mission';
+import {
+  BREATH_NOTES,
+  breathWant,
+  CARDS,
+  evidenceFound,
+  firstStep,
+  goalReached,
+  HEART_NOTES,
+  ILK_DAMLA,
+  kindOfStep,
+  loadGoal,
+  missionById,
+  type CardId,
+  type Mission,
+  type MissionStep,
+  type TargetKind,
+} from './game/mission';
+import { EVIDENCE, extraAfterLoad, RUNNER_EXTRA } from './game/breath';
+import type { BreathEvent } from './scene/Lungs';
 import type { HeartEvent } from './game/heart';
 import { problemOf, type Problem } from './game/problem';
 import { clearProgress, deviceStore, missionKey, readProgress, saveProgress, withCard, withMission } from './game/progress';
@@ -10,7 +28,7 @@ import { input, meter, resetRuntime, runtime } from './game/runtime';
 import { queryOf, routeFromQuery, type Grade, type Route, type World } from './game/worlds';
 import { Hud, type MissionView } from './ui/Hud';
 import { Hub } from './ui/Hub';
-import { ArchiveOverlay, MissionDone, NewCard } from './ui/MissionUI';
+import { ArchiveOverlay, EvidenceOverlay, MissionDone, NewCard } from './ui/MissionUI';
 import { ProblemPanel, SceneGuard } from './ui/Problem';
 import { WorldIntro } from './ui/WorldIntro';
 
@@ -23,7 +41,7 @@ function hasWebGL(): boolean {
   }
 }
 
-const KEYS: Record<string, 'left' | 'right' | 'up' | 'down' | 'boost' | 'scan'> = {
+const KEYS: Record<string, 'left' | 'right' | 'up' | 'down' | 'boost' | 'scan' | 'load'> = {
   ArrowLeft: 'left',
   KeyA: 'left',
   ArrowRight: 'right',
@@ -34,7 +52,11 @@ const KEYS: Record<string, 'left' | 'right' | 'up' | 'down' | 'boost' | 'scan'> 
   KeyS: 'down',
   Space: 'boost',
   KeyE: 'scan',
+  KeyR: 'load',
 };
+
+/** Nefes Teslimatı: the step where the runner speeds up (more carbon dioxide in the blood). */
+const isRunner = (st: MissionStep | undefined) => !!st?.goal && 'load' in st.goal && !!st.goal.runner;
 
 /** Changes the address without loading the page again (so the browser's back button works). */
 function setAddress(route: Route, push: boolean) {
@@ -65,7 +87,11 @@ export default function App() {
   const noteTimer = useRef(0);
   const soundTold = useRef(false);
   const [step, setStep] = useState(0);
-  const [modal, setModal] = useState<null | { kind: 'card'; card: CardId } | { kind: 'archive' } | { kind: 'done' }>(null);
+  const [modal, setModal] = useState<null | { kind: 'card'; card: CardId } | { kind: 'archive' } | { kind: 'evidence' } | { kind: 'done' }>(null);
+  // Oyun Aşaması 6: red blood cells loaded in the current step, and a note to show when the card closes
+  const [loads, setLoads] = useState(0);
+  const loadsRef = useRef(0);
+  const afterCard = useRef('');
   const stepRef = useRef(step);
   stepRef.current = step;
   const savedRef = useRef(saved);
@@ -80,6 +106,11 @@ export default function App() {
   useEffect(() => {
     runtime.want = playing ? kindOfStep(mission, step) : null;
     runtime.scan = 0;
+    runtime.breath.on = playing && !!mission.breath;
+    runtime.breath.want = playing && mission.breath ? breathWant(mission.steps[step]) : null;
+    runtime.breath.progress = 0;
+    loadsRef.current = 0;
+    setLoads(0);
   }, [playing, step, mission]);
 
   const finishStep = useCallback(
@@ -128,8 +159,9 @@ export default function App() {
       } else if (e.type === 'wall') {
         if (!noteRef.current) say(HEART_NOTES.wall, 3);
       } else if (e.type === 'zone') {
-        if (e.zone === 'lung') say(HEART_NOTES.lung, 6);
+        if (e.zone === 'lung') say(mission.breath ? BREATH_NOTES.lung : HEART_NOTES.lung, 6);
         else if (e.zone === 'body') say(HEART_NOTES.body, 6);
+        else if (mission.breath && runtime.breath.s >= 0 && breathWant(mission.steps[stepRef.current])) say(BREATH_NOTES.left, 6);
       } else if (e.type === 'pass' && e.exit.valve) say(HEART_NOTES.passed(e.exit.valve.name), 4);
       const st = mission.steps[stepRef.current];
       const ev = { type: e.type, room: e.type === 'enter' ? e.room : undefined, exitId: e.type === 'pass' ? e.exit.id : undefined };
@@ -137,7 +169,46 @@ export default function App() {
     },
     [mission, finishStep, say],
   );
-  const closeCard = () => setModal(stepRef.current >= mission.steps.length ? { kind: 'done' } : null);
+  /** Nefes Teslimatı: when the runner's step begins, carbon dioxide rises and breathing speeds up. */
+  const runnerStarts = useCallback(() => {
+    runtime.breath.extra = RUNNER_EXTRA;
+    say(BREATH_NOTES.runner, 9);
+  }, [say]);
+  const onBreath = useCallback(
+    (e: BreathEvent) => {
+      const s = stepRef.current;
+      const st = mission.steps[s];
+      const want = breathWant(st);
+      if (e.type === 'scanned') {
+        if (want === 'scan') finishStep(s);
+        return;
+      }
+      if (want !== 'load') return;
+      const goal = loadGoal(st);
+      const n = loadsRef.current + 1;
+      loadsRef.current = n;
+      setLoads(n);
+      if (isRunner(st)) runtime.breath.extra = extraAfterLoad(runtime.breath.extra);
+      if (n >= goal) {
+        // the next evidence is told when the card closes
+        afterCard.current = BREATH_NOTES.evidence(EVIDENCE[isRunner(st) ? 2 : 1]);
+        finishStep(s);
+      } else if (!isRunner(st) && n === 1) say(BREATH_NOTES.evidence(EVIDENCE[0]), 5);
+      // the count is in the task too: it never hides an evidence note or the runner's note
+      else if (!noteRef.current || noteRef.current.startsWith('Alyuvar oksijen aldı')) say(BREATH_NOTES.loaded(n, goal), 3);
+    },
+    [mission, finishStep, say],
+  );
+  const closeCard = () => {
+    const done = stepRef.current >= mission.steps.length;
+    setModal(done ? { kind: 'done' } : null);
+    if (done) return;
+    if (afterCard.current) {
+      say(afterCard.current, 5);
+      afterCard.current = '';
+    }
+    if (isRunner(mission.steps[stepRef.current])) runnerStarts();
+  };
   const eraseProgress = () => {
     clearProgress(deviceStore());
     setSaved(readProgress(deviceStore()));
@@ -198,8 +269,11 @@ export default function App() {
     setPaused(false);
     setProblem(null);
     setModal(null);
-    setStep(firstStep(m, (id) => !!savedRef.current.progress.archive[id]));
-    if (m.scene === 'heart') say(HEART_NOTES.start, 7);
+    afterCard.current = '';
+    const first = firstStep(m, (id) => !!savedRef.current.progress.archive[id]);
+    setStep(first);
+    if (m.breath && isRunner(m.steps[first])) runnerStarts();
+    else if (m.scene === 'heart') say(m.breath ? BREATH_NOTES.start : HEART_NOTES.start, 7);
     setPlaying(true);
   };
 
@@ -244,6 +318,7 @@ export default function App() {
       e.preventDefault();
       if (k === 'boost') input.boostKey = true;
       else if (k === 'scan') input.scanKey = true;
+      else if (k === 'load') input.loadKey = true;
       else held[k] = true;
       apply();
     };
@@ -252,6 +327,7 @@ export default function App() {
       if (!k) return;
       if (k === 'boost') input.boostKey = false;
       else if (k === 'scan') input.scanKey = false;
+      else if (k === 'load') input.loadKey = false;
       else held[k] = false;
       apply();
     };
@@ -291,8 +367,23 @@ export default function App() {
   const total = mission.steps.length;
   const foundCount = mission.steps.filter((s) => found(s.card)).length;
   const current = mission.steps[step];
+  const want = mission.breath ? breathWant(current) : null;
+  const goal = loadGoal(current);
+  const breath = mission.breath ? { evidence: evidenceFound(found, current ? current.card : null, loads), total: EVIDENCE.length } : undefined;
   const view: MissionView = current
-    ? { title: mission.name, task: current.task, hint: current.hint, step, found: foundCount, total, scanning: !current.goal, place: mission.place, note }
+    ? {
+        title: mission.name,
+        task: goal ? `${current.task} (${loads}/${goal})` : current.task,
+        hint: current.hint,
+        step,
+        found: foundCount,
+        total,
+        scanning: !current.goal || want === 'scan',
+        loading: want === 'load',
+        place: mission.place,
+        note,
+        breath,
+      }
     : {
         title: `${mission.name} tamamlandı`,
         task: mission.scene === 'heart' ? 'Kalpte ve damarlarda serbestçe dolaşabilirsin.' : 'Damarda serbestçe dolaşabilirsin.',
@@ -303,6 +394,7 @@ export default function App() {
         scanning: false,
         place: mission.place,
         note,
+        breath,
       };
 
   return (
@@ -310,14 +402,31 @@ export default function App() {
       {!problem && (
         <SceneGuard key={attempt} onError={onError}>
           <Suspense fallback={<div className="loading">{mission.scene === 'heart' ? 'Kalp yükleniyor…' : 'Damar yükleniyor…'}</div>}>
-            <GameCanvas quality={auto.quality} scene={mission.scene} onLost={onLost} onScanned={onScanned} onHeartEvent={onHeartEvent} />
+            <GameCanvas
+              quality={auto.quality}
+              scene={mission.scene}
+              onLost={onLost}
+              onScanned={onScanned}
+              onHeartEvent={onHeartEvent}
+              breath={!!mission.breath}
+              start={mission.start ?? 'vena-cava'}
+              onBreath={onBreath}
+            />
           </Suspense>
         </SceneGuard>
       )}
       <div className="vignette" aria-hidden="true" />
-      <Hud auto={auto} setAuto={setAuto} onPause={() => pause(true)} mission={view} onArchive={() => setModal({ kind: 'archive' })} />
+      <Hud
+        auto={auto}
+        setAuto={setAuto}
+        onPause={() => pause(true)}
+        mission={view}
+        onArchive={() => setModal({ kind: 'archive' })}
+        onEvidence={() => setModal({ kind: 'evidence' })}
+      />
       {modal?.kind === 'card' && !problem && <NewCard id={modal.card} mission={mission} count={Math.min(step, total)} onClose={closeCard} />}
       {modal?.kind === 'archive' && !problem && <ArchiveOverlay mission={mission} found={found} onClose={() => setModal(null)} />}
+      {modal?.kind === 'evidence' && !problem && breath && <EvidenceOverlay found={breath.evidence} onClose={() => setModal(null)} />}
       {modal?.kind === 'done' && !problem && (
         <MissionDone mission={mission} note={mission.next} onContinue={() => setModal(null)} onIntro={stopGame} />
       )}

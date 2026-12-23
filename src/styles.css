@@ -350,3 +350,34 @@ button { font: inherit; color: inherit; cursor: pointer; }
   .hud-note { bottom: max(18px, env(safe-area-inset-bottom)); max-width: calc(100% - 380px); font-size: 0.85rem; padding: 8px 10px; }
   .hud-note-menti { width: 34px; height: 34px; }
 }
+
+/* Oyun Aşaması 6: "Yükle", Menti's meter (in the mission box) and the evidence notebook */
+.scan.load { border-color: rgba(255, 212, 121, 0.5); background: rgba(40, 26, 4, 0.55); }
+.scan.load .scan-ring { background: conic-gradient(#ffd479 calc(var(--scan) * 360deg), rgba(255, 255, 255, 0.08) 0); }
+.scan.load.is-ready { border-color: #ffd479; box-shadow: 0 0 24px rgba(255, 212, 121, 0.55); background: rgba(70, 46, 6, 0.72); }
+.meter { display: grid; gap: 3px; margin-top: 6px; font-size: 0.8rem; }
+.meter-row { display: grid; grid-template-columns: 7.2em 1fr 3.4em; gap: 6px; align-items: center; }
+.meter-name { color: var(--muted); }
+.meter-bar { position: relative; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
+.meter-fill { position: absolute; inset: 0 auto 0 0; border-radius: 4px; transition: width 0.25s linear; }
+.meter-fill.is-o2 { background: #ff4b55; }
+.meter-fill.is-co2 { background: #a99be0; }
+.meter-level { font-weight: 700; text-align: right; }
+.meter-breath { color: var(--muted); }
+.meter-breath.is-fast { color: #ffd479; font-weight: 700; }
+.evidence { margin: 0; padding-left: 1.4em; display: grid; gap: 6px; text-align: left; }
+.evidence li { line-height: 1.45; }
+.evidence li.is-locked { color: var(--muted); opacity: 0.7; }
+.evidence-lead { margin: 0; color: var(--muted); line-height: 1.45; }
+.done-evidence { display: grid; gap: 6px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.22); }
+@media (max-width: 560px) {
+  .meter { font-size: 0.74rem; }
+  .meter-row { grid-template-columns: 6.6em 1fr 3.2em; gap: 4px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .meter-fill { transition: none; }
+}
+/* phones held sideways with "Tara" or "Yükle" on screen: the note keeps between the stick and that button */
+@media (max-height: 480px) {
+  .hud.has-action .hud-note { left: calc(50% - 32px); max-width: calc(100% - 420px); }
+}

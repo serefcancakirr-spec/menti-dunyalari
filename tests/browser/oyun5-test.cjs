@@ -82,12 +82,12 @@ async function card(page) {
 
   // ---------- start screen: two missions ----------
   await page.goto(URL + '?sinif=11');
-  check('worlds screen: Biology shows "2 görev · 0 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('2 görev · 0 tamamlandı'));
+  check('worlds screen: Biology shows "3 görev · 0 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('3 görev · 0 tamamlandı'));
   await page.click('[data-testid=world-11-biyoloji]');
   const m2 = await page.textContent(M2);
   check('world start screen: mission 2 "Dört Oda: Kan kalpte hangi yolu izler?", new', m2.includes('Görev 2') && m2.includes('Dört Oda: Kan kalpte hangi yolu izler?') && m2.includes('Yeni görev'));
   check('mission 2 shows the outcome code BİY.11.2.6', (await page.textContent(`${M2} [data-testid=mission-outcome]`)) === 'Öğrenme çıktısı: BİY.11.2.6');
-  check('both missions can be started; the archive of mission 2 has five places', (await page.locator('[data-testid=button-start]').count()) === 2 && (await page.textContent(`${M2} [data-testid=intro-archive] summary`)).includes('0/5'));
+  check('all three missions can be started; the archive of mission 2 has five places', (await page.locator('[data-testid=button-start]').count()) === 3 && (await page.textContent(`${M2} [data-testid=intro-archive] summary`)).includes('0/5'));
   check('nothing written by a visit', (await page.evaluate(() => localStorage.length)) === 0);
 
   // ---------- into the heart ----------
@@ -146,7 +146,7 @@ async function card(page) {
 
   // ---------- after a refresh ----------
   await page.goto(URL + '?sinif=11');
-  check('after a refresh the worlds screen shows "2 görev · 1 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('2 görev · 1 tamamlandı'));
+  check('after a refresh the worlds screen shows "3 görev · 1 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('3 görev · 1 tamamlandı'));
   await page.click('[data-testid=world-11-biyoloji]');
   check('start screen: mission 2 "Tamamlandı", mission 1 still new', (await page.textContent(`${M2} [data-testid=mission-status]`)) === 'Tamamlandı' && (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=mission-status]')) === 'Yeni görev');
   check('no missing files', notFound.length === 0, notFound.join(', '));
@@ -162,7 +162,7 @@ async function card(page) {
     const cx = await browser.newContext({ viewport: vp, hasTouch: true, isMobile: mobile });
     const pg = await cx.newPage();
     await pg.goto(WORLD);
-    check(`${name}: the start screen with two missions fits the width`, await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+    check(`${name}: the start screen with three missions fits the width`, await pg.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
     await pg.locator(`${M2} [data-testid=button-start]`).scrollIntoViewIfNeeded();
     await pg.tap(`${M2} [data-testid=button-start]`);
     await pg.waitForSelector('[data-testid=game-canvas] canvas', { timeout: 30000 });
