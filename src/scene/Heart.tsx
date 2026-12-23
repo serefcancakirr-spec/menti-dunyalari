@@ -32,6 +32,7 @@ import { flowIndex, TUBE_RADIUS, valveOpen, type Exit, type FlowLine, type Heart
 import { runtime } from '../game/runtime';
 import { seeded } from '../game/random';
 import { redCellGeometry } from './BloodCells';
+import { depthOf, FadeSplit, fadeGeometry, fadeMaterial } from './cell-fade';
 import { makeLungTexture, makeMuscleTexture, makeWallTexture } from './wall-texture';
 
 /** A part of a tube's centre line (from a to b, in distance units), so every zone gets its own wall. */
@@ -311,11 +312,14 @@ const RICH = new Color('#c0161f');
 /** Seconds a just loaded red blood cell shines (Oyun Aşaması 6). */
 const LOADED_FLASH = 0.9;
 
+const CELL = { color: '#ffffff', roughness: 0.5, metalness: 0, emissive: '#2a0205', emissiveIntensity: 0.6 };
+
 /**
  * Red blood cells along the blood's way (only near Menti, like in the vessel). Their colour shows the
  * oxygen: dark red on the right side of the heart, bright red after the lungs (and back after the body).
  * Oyun Aşaması 6: every load ("Yükle" next to an air sac) puts a red blood cell just in front of Menti,
  * between Menti and the air sac; it turns bright red at once and shines for a moment.
+ * After Oyun Aşaması 6 (teacher's feedback): cells close to the camera are see-through (cell-fade.ts).
  */
 export function HeartCells({ line, count, alveolusAngles }: { line: FlowLine; count: number; alveolusAngles?: number[] }) {
   const geometry = useMemo(redCellGeometry, []);
@@ -337,7 +341,13 @@ export function HeartCells({ line, count, alveolusAngles }: { line: FlowLine; co
   }, [count]);
   const loads = useRef(runtime.breath.loads);
   const colours = useMemo(() => new Float32Array(count * 3), [count]);
+  const seeColours = useMemo(() => new Float32Array(count * 3), [count]);
   const mesh = useRef<InstancedMesh>(null);
+  const see = useRef<InstancedMesh>(null);
+  const look = useMemo(() => new Vector3(), []);
+  const split = useMemo(() => new FadeSplit(count), [count]);
+  const seeGeometry = useMemo(() => fadeGeometry(geometry, count), [geometry, count]);
+  const seeMaterial = useMemo(() => fadeMaterial(CELL), []);
   const tmp = useMemo(() => ({ p: new Vector3(), m: new Vector3(), q: new Quaternion(), mat: new Matrix4(), one: new Vector3(1, 1, 1), c: new Color(), d: new Vector3(), mid: new Vector3() }), []);
   useFrame((_, delta) => {
     const im = mesh.current;
@@ -368,6 +378,8 @@ export function HeartCells({ line, count, alveolusAngles }: { line: FlowLine; co
         c.loaded = runtime.time;
       }
     }
+    split.begin();
+    camera.getWorldDirection(look);
     for (let i = 0; i < cells.length; i++) {
       const c = cells[i];
       const k = flowIndex(line, c.g);
@@ -400,7 +412,6 @@ export function HeartCells({ line, count, alveolusAngles }: { line: FlowLine; co
       }
       tmp.q.setFromAxisAngle(c.axis, c.turn);
       tmp.mat.compose(tmp.p, tmp.q, tmp.one);
-      im.setMatrixAt(i, tmp.mat);
       if (c.loaded >= 0) {
         const flash = Math.max(0, 1 - (runtime.time - c.loaded) / LOADED_FLASH);
         tmp.c.copy(RICH).multiplyScalar(1.25 + 1.6 * flash);
@@ -408,15 +419,19 @@ export function HeartCells({ line, count, alveolusAngles }: { line: FlowLine; co
         tmp.c.copy(POOR).lerp(RICH, line.oxygen[j / 3]);
         tmp.c.multiplyScalar(0.85 + 0.3 * c.light);
       }
-      tmp.c.toArray(colours, i * 3);
+      split.add(im, tmp.mat, tmp.c, depthOf(tmp.p, camera, look));
     }
-    im.instanceMatrix.needsUpdate = true;
-    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    split.end(im, see.current);
   });
   return (
-    <instancedMesh ref={mesh} args={[geometry, undefined, count]} frustumCulled={false}>
-      <meshStandardMaterial color="#ffffff" roughness={0.5} metalness={0} emissive="#2a0205" emissiveIntensity={0.6} />
-      <instancedBufferAttribute attach="instanceColor" args={[colours, 3]} />
-    </instancedMesh>
+    <>
+      <instancedMesh ref={mesh} args={[geometry, undefined, count]} frustumCulled={false}>
+        <meshStandardMaterial {...CELL} />
+        <instancedBufferAttribute attach="instanceColor" args={[colours, 3]} />
+      </instancedMesh>
+      <instancedMesh ref={see} args={[seeGeometry, seeMaterial, count]} frustumCulled={false} count={0}>
+        <instancedBufferAttribute attach="instanceColor" args={[seeColours, 3]} />
+      </instancedMesh>
+    </>
   );
 }

@@ -36,7 +36,7 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 6: logic 68/68, oyun1-test 48/48, oyun3-test 59/59,
+  `tests/browser` with Playwright and software WebGL). Expected after the Oyun Aşaması 6 fix (see-through cells): logic 71/71, oyun1-test 48/48, oyun3-test 59/59,
   oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
   holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes);
   oyun6-test plays "Nefes Teslimatı" (steers to the marked air sac by `data-alv-dx/dy`, holds E / R there when `data-alv-in` is true) and
@@ -50,7 +50,7 @@ Reply in the language the teacher writes in (usually Turkish).
 - `src/game/*` pure logic, tested, no 3D drawing: `flow.ts` (heartbeat 75 bpm, flow speed, boost), `vessel.ts` (closed winding tube,
   radius 3.2, frames with "up" near the sky so the camera never rolls), `quality.ts` (low/medium/high, automatic step down below 28 fps,
   step up from medium at 50+ fps since Oyun Aşaması 2), `fps.ts` (smoothness meter), `joystick.ts`, `avoid.ts` (cells make way for the capsule
-  and keep the camera's view clear), `looks.ts` (the vessel's only look A "Derin kırmızı", blinking), `worlds.ts` (grades, subjects, game types,
+  and keep the camera's view clear), `fade.ts` (cells between the camera and Menti become see-through, `cellOpacity` by depth), `looks.ts` (the vessel's only look A "Derin kırmızı", blinking), `worlds.ts` (grades, subjects, game types,
   the 21 worlds, which are open, addresses `?sinif=11` / `?dunya=11-biyoloji`), `problem.ts` (messages when the 3D part stops),
   `mission.ts` (missions "İlk Damla", "Dört Oda" and "Nefes Teslimatı": steps and goals, archive card texts approved by the teacher,
   outcomes BİY.11.2.6 / BİY.11.2.7, scanning rules, Menti's notes `HEART_NOTES` and `BREATH_NOTES`, `evidenceFound`), `breath.ts`
@@ -65,7 +65,8 @@ Reply in the language the teacher writes in (usually Turkish).
   AI Exam Survival's test data); `mission.test.ts` checks the mission's code and text against it., `runtime.ts` (shared per-frame values, not React state).
 - `src/scene/*` 3D: `GameCanvas.tsx` (loaded only after "Başla"), `Vessel.tsx` (wall picture drawn by `wall-texture.ts`),
   `BloodCells.tsx` (biconcave red cells, white cells near the wall, platelets, plasma specks; only cells near the capsule exist;
-  the nearest cell of the wanted kind ahead becomes the mission target), `Mission3D.tsx` (target ring, scanning),
+  the nearest cell of the wanted kind ahead becomes the mission target), `cell-fade.ts` (every cell kind, also `HeartCells`, is drawn by
+  a solid mesh and a see-through mesh for the cells near the camera, drawn far to near; the ringed target cell stays at least 60% visible), `Mission3D.tsx` (target ring, scanning),
   `menti-parts.tsx` (3D Menti head with the painted white blaze and cheek patches, blinking eyes, dark-blue outlines, arms),
   `Heart.tsx` (rooms with openings cut in a sphere, tube walls per zone, lungs with air sacs (`makeLungTexture`), heart muscle
   (`makeMuscleTexture`), valves with leaflets, closed wrong exits, signposts (only the current room's), red cells coloured by oxygen),
@@ -124,7 +125,11 @@ Reply in the language the teacher writes in (usually Turkish).
   red, oxygen dots go in, carbon dioxide out (Gaz alışverişi), 4) "Koşucu hızlanıyor": carbon dioxide "çok", the air sacs breathe faster,
   5 more cells bring it back (Soluk alma merkezi), 5) into the left atrium (Hemoglobin). Evidence notebook (3 observations, worked out
   from the cards and the cells loaded in the step: nothing new is saved). Same saved key and shape (mission key `11-biyoloji/nefes-teslimati`).
-  Backup tag `backup/before-oyun-6` (local only).
+  Backup tag `backup/before-oyun-6` (local only); merged into `main` (PR #7), deployed, tested on the tablet and approved by the teacher.
+- Oyun Aşaması 6 fix (feedback the teacher passed on: "the blood cells fill the screen as they come up to it, they could be more
+  transparent"; before/after picture approved 23 Dec 2026): cells between the camera and Menti fade the closer they come (down to 25%,
+  never invisible), in all three missions and for every cell kind; Menti and the cells around and ahead of it stay solid.
+  New logic test `fade.test.ts`. Backup tag `backup/before-oyun-6-duzeltme` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves; the design document adds 6 Nefes Teslimatı, then 7 Kas Acil Durumu
   (leg muscle capillaries, oxygen for the working muscle) and 8 Tam Tur (a full loop without guide, the map of both circulations),
