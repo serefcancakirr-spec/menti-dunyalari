@@ -11,6 +11,7 @@ import { meter, runtime } from '../game/runtime';
 import { BoostButton, Stick } from './Stick';
 import { LoadButton, ScanButton } from './MissionUI';
 import { breathingFast, co2Of, levelOf } from '../game/breath';
+import { muscleLevel, secondsShown } from '../game/muscle';
 import { MentiArt } from '../menti/menti-art';
 
 /** What the mission box shows (Oyun Aşaması 4). */
@@ -31,6 +32,8 @@ export interface MissionView {
   loading?: boolean;
   /** Oyun Aşaması 6: Menti's meter (oxygen, carbon dioxide, breathing) and the evidence notebook (found / total). */
   breath?: { evidence: number; total: number };
+  /** Oyun Aşaması 7: Kas Acil Durumu (the muscle's meter; the third button is "Bırak"). */
+  muscle?: boolean;
 }
 
 const TICK_MS = 250;
@@ -56,7 +59,7 @@ export function Hud({
   onArchive: () => void;
   onEvidence?: () => void;
 }) {
-  const [stats, setStats] = useState({ now: 0, avg: 0, low: 0, seconds: 0, distance: 0, x: 0, y: 0, speed: 0, scan: 0, ready: false, slowed: false, target: '', tdist: 0, tdx: 0, tdy: 0, talong: 0, piece: '', wall: false, exit: '', valve: 0, wdx: 0, wdy: 0, xdx: 0, xdy: 0, oxygen: 0, room: '', zone: '', co2: 0, alvNear: -1, alvIn: false, alvAlong: 0, alvDx: 0, alvDy: 0, alvS: -1, loads: 0 });
+  const [stats, setStats] = useState({ now: 0, avg: 0, low: 0, seconds: 0, distance: 0, x: 0, y: 0, speed: 0, scan: 0, ready: false, slowed: false, target: '', tdist: 0, tdx: 0, tdy: 0, talong: 0, piece: '', wall: false, exit: '', valve: 0, wdx: 0, wdy: 0, xdx: 0, xdy: 0, oxygen: 0, room: '', zone: '', co2: 0, alvNear: -1, alvIn: false, alvAlong: 0, alvDx: 0, alvDy: 0, alvS: -1, loads: 0, muscle: 0, bpm: 75, timed: false, timeLeft: 0, fibreMost: 0 });
   const [muted, setMuted] = useState(gameAudio.muted);
 
   useEffect(() => {
@@ -99,6 +102,11 @@ export function Hud({
         alvDy: runtime.breath.dy,
         alvS: runtime.breath.s,
         loads: runtime.breath.loads,
+        muscle: runtime.breath.muscle,
+        bpm: runtime.bpm,
+        timed: runtime.breath.timed,
+        timeLeft: runtime.breath.timeLeft,
+        fibreMost: runtime.breath.used.reduce((a, v) => Math.max(a, v ?? 0), 0),
       });
       ticks++;
       if (ticks % 2 === 0) {
@@ -135,6 +143,7 @@ export function Hud({
             </div>
           )}
           {mission.breath && <BreathMeter oxygen={stats.oxygen} co2={stats.co2} />}
+          {mission.muscle && <MuscleMeter muscle={stats.muscle} fast={stats.bpm > 100} timed={stats.timed} left={stats.timeLeft} />}
           <div className="hud-where">Mikro Dünya · {mission.place}</div>
         </div>
       </div>
@@ -214,7 +223,7 @@ export function Hud({
       <div className="controls">
         <Stick />
         {mission.scanning && <ScanButton />}
-        {mission.loading && <LoadButton />}
+        {mission.loading && <LoadButton release={mission.muscle} />}
         <BoostButton />
       </div>
 
@@ -256,6 +265,11 @@ export function Hud({
         data-alv-dy={stats.alvDy.toFixed(2)}
         data-lung-s={stats.alvS.toFixed(2)}
         data-loads={stats.loads}
+        data-muscle={stats.muscle.toFixed(2)}
+        data-bpm={Math.round(stats.bpm)}
+        data-timed={String(stats.timed)}
+        data-time={stats.timeLeft.toFixed(1)}
+        data-fibre-most={stats.fibreMost}
       />
     </div>
   );
@@ -292,6 +306,35 @@ function BreathMeter({ oxygen, co2 }: { oxygen: number; co2: number }) {
       <div className={`meter-breath${fast ? ' is-fast' : ''}`} data-testid="meter-breathing">
         Soluk alma: {fast ? 'hızlı' : 'normal'}
       </div>
+    </div>
+  );
+}
+
+/**
+ * Oyun Aşaması 7: Menti's meter in Kas Acil Durumu: the muscle's oxygen ("az / normal", never numbers), the
+ * heartbeat (normal or fast) and, in the sprint, the seconds left (the clock waits outside the muscle).
+ */
+function MuscleMeter({ muscle, fast, timed, left }: { muscle: number; fast: boolean; timed: boolean; left: number }) {
+  const level = muscleLevel(muscle);
+  return (
+    <div className="meter" data-testid="muscle-meter" data-muscle={level} data-heart={fast ? 'hızlı' : 'normal'}>
+      <div className="meter-row">
+        <span className="meter-name">Kasın oksijeni</span>
+        <span className="meter-bar" aria-hidden="true">
+          <span className="meter-fill is-o2" style={{ width: `${Math.round(8 + 92 * muscle)}%` }} />
+        </span>
+        <span className="meter-level" data-testid="meter-muscle">
+          {level}
+        </span>
+      </div>
+      <div className={`meter-breath${fast ? ' is-fast' : ''}`} data-testid="meter-heart">
+        Kalp atışı: {fast ? 'hızlı' : 'normal'}
+      </div>
+      {timed && (
+        <div className={`meter-time${left <= 10 ? ' is-low' : ''}`} data-testid="meter-time">
+          Süre: {secondsShown(left)} sn
+        </div>
+      )}
     </div>
   );
 }

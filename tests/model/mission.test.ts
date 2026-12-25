@@ -11,7 +11,7 @@ test('"İlk Damla": the four parts of blood in order, one card each, in the 11th
   assert.deepEqual(ILK_DAMLA.steps.map((s) => s.card), ['alyuvar', 'akyuvar', 'trombosit', 'plazma']);
   assert.deepEqual(ILK_DAMLA.steps.map((_, i) => kindOfStep(ILK_DAMLA, i)), ['red', 'white', 'platelet', 'plasma']);
   assert.equal(kindOfStep(ILK_DAMLA, 4), null);
-  assert.deepEqual(MISSIONS.map((m) => m.id), ['ilk-damla', 'dort-oda', 'nefes-teslimati']);
+  assert.deepEqual(MISSIONS.map((m) => m.id), ['ilk-damla', 'dort-oda', 'nefes-teslimati', 'kas-acil-durumu']);
   assert.equal(missionById('dort-oda'), DORT_ODA);
   assert.equal(ILK_DAMLA.scene, 'vessel');
   assert.equal(ILK_DAMLA.next, 'Sıradaki görev: Dört Oda');

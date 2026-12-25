@@ -5,6 +5,7 @@
  */
 
 import { FpsMeter } from './fps';
+import { MUSCLE_START } from './muscle';
 import type { TargetKind } from './mission';
 
 export const input = {
@@ -33,6 +34,9 @@ export const runtime = {
   speed: 0,
   atWall: false,
   phase: 0,
+  /** Oyun Aşaması 7: heartbeats a minute in the heart (faster in the runner's sprint) and beats counted so far. */
+  bpm: 75,
+  beats: 0,
   /** The camera's place in vessel terms (ahead of the capsule, across the tube), see avoid.ts cameraPlace. */
   camAlong: -3.6,
   camX: 0,
@@ -58,9 +62,17 @@ export const runtime = {
    * (s = -1 outside them), the air sac to go to (`near`: index, direction, in range), the "Tara"/"Yükle"
    * progress, how many cells were loaded (the 3D scene brightens one cell per load) and the runner's extra
    * carbon dioxide (the air sacs breathe faster while it is high).
+   * Oyun Aşaması 7 (Kas Acil Durumu): the same in the leg muscle (`place` 'body'): the muscle fibres, "Bırak"
+   * (counted in `loads`), the muscle's oxygen, and the sprint's clock (`timed`, seconds left).
    */
   breath: {
     on: false,
+    place: 'lung' as 'lung' | 'body',
+    muscle: MUSCLE_START,
+    timed: false,
+    timeLeft: 0,
+    /** Red blood cells given to each muscle fibre in the sprint (by the fibre's index). */
+    used: [] as number[],
     want: null as 'scan' | 'load' | null,
     s: -1,
     near: -1,
@@ -77,11 +89,12 @@ export const runtime = {
 export const meter = new FpsMeter(10);
 
 export function resetRuntime(): void {
+  Object.assign(runtime, { bpm: 75, beats: 0 });
   Object.assign(runtime, { started: false, paused: false, time: 0, distance: 0, offsetX: 0, offsetY: 0, speed: 0, atWall: false, phase: 0, camAlong: 2.3, camX: 0.5, camY: 0.15, scan: 0, scanReady: false });
   Object.assign(runtime.target, { active: false, kind: null, index: -1, dist: 0 });
   Object.assign(runtime, { flowG: 0, heartRoom: '' });
   Object.assign(runtime.heart, { piece: '', zone: '', atWall: false, exit: '', valve: 0, wantDx: 0, wantDy: 0, wrongDx: 0, wrongDy: 0, oxygen: 0 });
-  Object.assign(runtime.breath, { on: false, want: null, s: -1, near: -1, inRange: false, along: 0, dx: 0, dy: 0, progress: 0, loads: 0, extra: 0 });
+  Object.assign(runtime.breath, { on: false, place: 'lung', muscle: MUSCLE_START, timed: false, timeLeft: 0, used: [], want: null, s: -1, near: -1, inRange: false, along: 0, dx: 0, dy: 0, progress: 0, loads: 0, extra: 0 });
   Object.assign(input, { stickX: 0, stickY: 0, keyX: 0, keyY: 0, boostTouch: false, boostKey: false, scanTouch: false, scanKey: false, loadTouch: false, loadKey: false });
   meter.reset();
 }

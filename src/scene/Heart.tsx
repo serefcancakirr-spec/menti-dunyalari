@@ -127,16 +127,17 @@ const ZONE_LOOK: Record<ZoneKind, { base: string; capillary: string; emissive: s
   body: { base: '#4a0a12', capillary: '255, 150, 120', emissive: '#ff6a3b' },
 };
 
-function TubeZone({ tube, from, to, kind, segments, radial }: { tube: Tube; from: number; to: number; kind: ZoneKind; segments: number; radial: number }) {
+function TubeZone({ tube, from, to, kind, segments, radial, muscle = false }: { tube: Tube; from: number; to: number; kind: ZoneKind; segments: number; radial: number; muscle?: boolean }) {
   const geometry = useMemo(() => new TubeGeometry(new PartCurve(tube, from, to), Math.max(8, segments), TUBE_RADIUS, radial, false), [tube, from, to, segments, radial]);
   const texture = useMemo(() => {
     const look = ZONE_LOOK[kind];
-    const t = kind === 'lung' ? makeLungTexture() : makeWallTexture(look.base, look.capillary);
+    // Oyun Aşaması 7: in Kas Acil Durumu the body part is the leg muscle (muscle tissue around the capillaries)
+    const t = kind === 'lung' ? makeLungTexture() : kind === 'body' && muscle ? makeMuscleTexture('#4a0a12', '210, 70, 70', 11) : makeWallTexture(look.base, look.capillary);
     // the air sacs should look round: more repeats around the tube (it is about 20 units around, 7 per repeat along)
     if (kind === 'lung') t.repeat.set(Math.max(1, Math.round((to - from) / 13)), 3);
     else t.repeat.set(Math.max(1, Math.round((to - from) / 7)), 1);
     return t;
-  }, [kind, from, to]);
+  }, [kind, from, to, muscle]);
   useEffect(() => () => geometry.dispose(), [geometry]);
   useEffect(() => () => texture.dispose(), [texture]);
   const mat = useRef<MeshStandardMaterial>(null);
@@ -151,12 +152,12 @@ function TubeZone({ tube, from, to, kind, segments, radial }: { tube: Tube; from
   );
 }
 
-function TubeWalls({ tube, perUnit, radial }: { tube: Tube; perUnit: number; radial: number }) {
+function TubeWalls({ tube, perUnit, radial, muscle }: { tube: Tube; perUnit: number; radial: number; muscle?: boolean }) {
   return (
     <>
       {tube.zones.map((z) => {
         const to = Math.min(z.to, tube.length);
-        return <TubeZone key={`${tube.id}-${z.from}`} tube={tube} from={z.from} to={to} kind={z.kind} segments={Math.round((to - z.from) * perUnit)} radial={radial} />;
+        return <TubeZone key={`${tube.id}-${z.from}`} tube={tube} from={z.from} to={to} kind={z.kind} segments={Math.round((to - z.from) * perUnit)} radial={radial} muscle={muscle} />;
       })}
     </>
   );
@@ -283,7 +284,7 @@ function Sign({ exit, room }: { exit: Exit; room: Room }) {
   );
 }
 
-export function HeartWalls({ heart, perUnit, radial }: { heart: HeartData; perUnit: number; radial: number }) {
+export function HeartWalls({ heart, perUnit, radial, muscle = false }: { heart: HeartData; perUnit: number; radial: number; muscle?: boolean }) {
   return (
     <>
       {heart.pieces.map((p) =>
@@ -296,7 +297,7 @@ export function HeartWalls({ heart, perUnit, radial }: { heart: HeartData; perUn
             ))}
           </group>
         ) : (
-          <TubeWalls key={p.id} tube={p} perUnit={perUnit} radial={radial} />
+          <TubeWalls key={p.id} tube={p} perUnit={perUnit} radial={radial} muscle={muscle} />
         ),
       )}
     </>
@@ -319,9 +320,10 @@ const CELL = { color: '#ffffff', roughness: 0.5, metalness: 0, emissive: '#2a020
  * oxygen: dark red on the right side of the heart, bright red after the lungs (and back after the body).
  * Oyun Aşaması 6: every load ("Yükle" next to an air sac) puts a red blood cell just in front of Menti,
  * between Menti and the air sac; it turns bright red at once and shines for a moment.
+ * Oyun Aşaması 7 (`release`): in the muscle the same cell gives its oxygen away and turns dark red.
  * After Oyun Aşaması 6 (teacher's feedback): cells close to the camera are see-through (cell-fade.ts).
  */
-export function HeartCells({ line, count, alveolusAngles }: { line: FlowLine; count: number; alveolusAngles?: number[] }) {
+export function HeartCells({ line, count, alveolusAngles, release = false }: { line: FlowLine; count: number; alveolusAngles?: number[]; release?: boolean }) {
   const geometry = useMemo(redCellGeometry, []);
   const camera = useThree((s) => s.camera);
   const cells = useMemo(() => {
@@ -412,7 +414,11 @@ export function HeartCells({ line, count, alveolusAngles }: { line: FlowLine; co
       }
       tmp.q.setFromAxisAngle(c.axis, c.turn);
       tmp.mat.compose(tmp.p, tmp.q, tmp.one);
-      if (c.loaded >= 0) {
+      if (c.loaded >= 0 && release) {
+        // Oyun Aşaması 7: the cell gives its oxygen to the muscle: bright red turning dark
+        const flash = Math.max(0, 1 - (runtime.time - c.loaded) / LOADED_FLASH);
+        tmp.c.copy(POOR).lerp(RICH, flash).multiplyScalar(1 + 0.8 * flash);
+      } else if (c.loaded >= 0) {
         const flash = Math.max(0, 1 - (runtime.time - c.loaded) / LOADED_FLASH);
         tmp.c.copy(RICH).multiplyScalar(1.25 + 1.6 * flash);
       } else {

@@ -7,6 +7,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { CARDS, type CardId, type Mission } from '../game/mission';
 import { EVIDENCE } from '../game/breath';
+import { BODY_MODEL } from '../game/muscle';
 import { input, runtime } from '../game/runtime';
 import { MentiArt } from '../menti/menti-art';
 
@@ -55,8 +56,11 @@ export function ScanButton() {
   );
 }
 
-/** Oyun Aşaması 6: "Yükle" (hold next to an air sac): its ring fills for every red blood cell loaded. */
-export function LoadButton() {
+/**
+ * Oyun Aşaması 6: "Yükle" (hold next to an air sac): its ring fills for every red blood cell loaded.
+ * Oyun Aşaması 7 (`release`): "Bırak" next to a muscle fibre (the cell gives its oxygen to the muscle).
+ */
+export function LoadButton({ release = false }: { release?: boolean }) {
   const el = useRef<HTMLButtonElement>(null);
   const [on, setOn] = useState(false);
   useEffect(() => {
@@ -83,9 +87,9 @@ export function LoadButton() {
     <button
       ref={el}
       type="button"
-      className={`scan load${on ? ' is-on' : ''}`}
-      data-testid="button-load"
-      aria-label="Yükle (basılı tut)"
+      className={`scan load${release ? ' release' : ''}${on ? ' is-on' : ''}`}
+      data-testid={release ? 'button-release' : 'button-load'}
+      aria-label={release ? 'Bırak (basılı tut)' : 'Yükle (basılı tut)'}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId);
         set(true);
@@ -96,7 +100,7 @@ export function LoadButton() {
       onContextMenu={(e) => e.preventDefault()}
     >
       <span className="scan-ring" aria-hidden="true" />
-      <span className="scan-label">Yükle</span>
+      <span className="scan-label">{release ? 'Bırak' : 'Yükle'}</span>
     </button>
   );
 }
@@ -208,6 +212,7 @@ export function MissionDone({ mission, note, onContinue, onIntro }: { mission: M
             <EvidenceList found={EVIDENCE.length} />
           </div>
         )}
+        {mission.muscle && <BodyModel />}
         <p className="outcome" data-testid="done-outcome">
           Öğrenme çıktısı: {mission.outcome.code}
         </p>
@@ -219,6 +224,32 @@ export function MissionDone({ mission, note, onContinue, onIntro }: { mission: M
           Dünya girişine dön
         </button>
       </div>
+    </div>
+  );
+}
+
+/**
+ * Oyun Aşaması 7: the model of the systemic circulation at the end of Kas Acil Durumu (BİY.11.2.6 "bilimsel
+ * model oluşturabilme"): the blood's way, its colour (oxygen) on the way and where the gases go in the muscle.
+ */
+export function BodyModel() {
+  const colour = (o: number) => `color-mix(in srgb, #e0242f ${Math.round(o * 100)}%, #4a0a1c)`;
+  return (
+    <div className="done-model" data-testid="done-model">
+      <p className="card-kicker">Büyük dolaşım modeli</p>
+      <ol className="model-way">
+        {BODY_MODEL.map((m, i) => (
+          <li key={m.name} className="model-step" data-testid={`model-${i + 1}`}>
+            <span className="model-blood" style={{ background: colour(m.oxygen) }} aria-hidden="true" />
+            <span className="model-name">{m.name}</span>
+            {m.note && <span className="model-note">{m.note}</span>}
+          </li>
+        ))}
+      </ol>
+      <p className="model-key">
+        <span className="model-blood" style={{ background: colour(1) }} aria-hidden="true" /> oksijeni çok
+        <span className="model-blood" style={{ background: colour(0) }} aria-hidden="true" /> oksijeni az
+      </p>
     </div>
   );
 }

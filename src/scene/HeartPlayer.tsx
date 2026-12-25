@@ -8,7 +8,7 @@ import { useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { Group, Matrix4, PerspectiveCamera, PointLight, Quaternion, Vector3 } from 'three';
 import { cameraPlace } from '../game/avoid';
-import { beatPhase, capsuleSpeed, crossed, DUB_AT, LUB_AT, pulse } from '../game/flow';
+import { capsuleSpeed, crossed, DUB_AT, LUB_AT, pulse } from '../game/flow';
 import {
   exitAcross,
   exitAt,
@@ -27,7 +27,9 @@ import {
   type HeartPlace,
   zoneAt,
 } from '../game/heart';
-import { LOAD_SLOW, LUNG_SLOW, nearestAlveolus, type Alveolus } from '../game/breath';
+import { LOAD_SLOW, LUNG_SLOW, nearestAlveolus, type Alveolus, type GasPlace } from '../game/breath';
+import { fibreOpen } from '../game/muscle';
+import type { HeartStart } from '../game/mission';
 import type { Look } from '../game/looks';
 import { boosting, input, loading, runtime, steering } from '../game/runtime';
 import { MentiCapsule } from './MentiCapsule';
@@ -37,11 +39,20 @@ const INTRO_SECONDS = 2.8;
 /** Signposts of the next room show this far before its entry. */
 const SIGNS_AHEAD = 14;
 
-/** Where a mission starts: in the vena cava (Dört Oda) or in the neck just before the right ventricle (Nefes Teslimatı). */
-function startPlace(heart: Heart, start: 'vena-cava' | 'sag-karincik'): HeartPlace {
+/**
+ * Where a mission starts: in the vena cava (Dört Oda), in the neck just before the right ventricle (Nefes
+ * Teslimatı) or in a pulmonary vein, after the lungs, on the way to the left atrium (Kas Acil Durumu).
+ */
+function startPlace(heart: Heart, start: HeartStart): HeartPlace {
   if (start === 'sag-karincik') {
     const rv = heart.pieces.indexOf(heart.rooms['sag-karincik']);
     return { piece: rv - 1, s: 0.5, x: 0, y: 0 };
+  }
+  if (start === 'akciger-toplardamari') {
+    const la = heart.pieces.indexOf(heart.rooms['sol-kulakcik']);
+    const veins = heart.pieces[la - 1];
+    // the vein part after the lungs, about 30 units before the left atrium
+    return { piece: la - 1, s: veins.kind === 'tube' ? Math.max(0, veins.length - 30) : 0, x: 0, y: 0 };
   }
   return heartStart(heart);
 }
@@ -54,17 +65,20 @@ export function HeartPlayer({
   onEvent,
   start = 'vena-cava',
   alveoli,
+  place = 'lung',
 }: {
   heart: Heart;
   line: FlowLine;
   look: Look;
   onBeat?: (strength: number) => void;
   onEvent: (e: HeartEvent) => void;
-  start?: 'vena-cava' | 'sag-karincik';
-  /** Nefes Teslimatı: the air sacs (Menti slows down in the lungs and finds the air sac to go to). */
+  start?: HeartStart;
+  /** Nefes Teslimatı: the air sacs (Menti slows down in the lungs and finds the air sac to go to); Kas Acil Durumu: the muscle fibres. */
   alveoli?: Alveolus[];
+  /** Where those places are: in the lungs or in the leg muscle (the body part). */
+  place?: GasPlace;
 }) {
-  const lungIndex = useMemo(() => heart.pieces.findIndex((p) => p.kind === 'tube' && p.zones.some((z) => z.kind === 'lung')), [heart]);
+  const lungIndex = useMemo(() => heart.pieces.findIndex((p) => p.kind === 'tube' && p.zones.some((z) => z.kind === place)), [heart, place]);
   const capsule = useRef<Group>(null);
   const headLight = useRef<PointLight>(null);
   const aheadLight = useRef<PointLight>(null);
@@ -94,7 +108,9 @@ export function HeartPlayer({
     const dt = runtime.paused ? 0 : Math.min(delta, 0.05);
     const prevPhase = runtime.phase;
     runtime.time += dt;
-    runtime.phase = beatPhase(runtime.time);
+    // the beat follows the heart rate (Oyun Aşaması 7: faster in the runner's sprint, without a jump)
+    runtime.beats += (dt * runtime.bpm) / 60;
+    runtime.phase = runtime.beats - Math.floor(runtime.beats);
     if (dt > 0 && onBeat) {
       if (crossed(prevPhase, runtime.phase, LUB_AT)) onBeat(1);
       else if (crossed(prevPhase, runtime.phase, DUB_AT)) onBeat(0.55);
@@ -105,8 +121,9 @@ export function HeartPlayer({
     const piece = heart.pieces[tmp.at.piece];
     let speed = capsuleSpeed(runtime.phase, boost) * (piece.kind === 'room' ? ROOM_FLOW : 1);
     // Nefes Teslimatı: the blood is slowest in the lung capillaries, and Menti almost stops while it works at an air sac
+    // (Kas Acil Durumu: the same in the leg muscle's capillaries)
     const b = runtime.breath;
-    if (alveoli && piece.kind === 'tube' && tmp.at.piece === lungIndex && zoneAt(piece, tmp.at.s) === 'lung') {
+    if (alveoli && piece.kind === 'tube' && tmp.at.piece === lungIndex && zoneAt(piece, tmp.at.s) === place) {
       const working = !!b.want && b.inRange && (loading() || input.scanTouch || input.scanKey);
       speed *= working ? LOAD_SLOW : LUNG_SLOW;
     }
@@ -124,7 +141,7 @@ export function HeartPlayer({
     const at = tmp.at;
     if (alveoli && at.piece === lungIndex) {
       b.s = at.s;
-      const n = nearestAlveolus(alveoli, at.s, at.x, at.y);
+      const n = nearestAlveolus(alveoli, at.s, at.x, at.y, (i) => fibreOpen(b.used, i, b.timed));
       b.near = n ? n.index : -1;
       b.inRange = !!n && n.inRange;
       b.along = n ? n.along : 0;

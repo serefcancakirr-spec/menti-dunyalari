@@ -89,13 +89,13 @@ async function card(page) {
 
   // ---------- start screen: three missions ----------
   await page.goto(URL + '?sinif=11');
-  check('worlds screen: Biology shows "3 görev · 0 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('3 görev · 0 tamamlandı'));
+  check('worlds screen: Biology shows "4 görev · 0 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('4 görev · 0 tamamlandı'));
   await page.click('[data-testid=world-11-biyoloji]');
   const m3 = await page.textContent(M3);
   check('world start screen: mission 3 "Nefes Teslimatı: Kan akciğerde nasıl oksijen alır?", new', m3.includes('Görev 3') && m3.includes('Nefes Teslimatı: Kan akciğerde nasıl oksijen alır?') && m3.includes('Yeni görev'));
   check('mission 3 shows the outcome code BİY.11.2.7', (await page.textContent(`${M3} [data-testid=mission-outcome]`)) === 'Öğrenme çıktısı: BİY.11.2.7');
-  check('three start buttons; the archive of mission 3 has five places', (await page.locator('[data-testid=button-start]').count()) === 3 && (await page.textContent(`${M3} [data-testid=intro-archive] summary`)).includes('0/5'));
-  check('the help text names "Yükle" and the R key', (await page.textContent('.title-help')).includes('"Yükle"') && (await page.textContent('.title-help')).includes('yükleme için R'));
+  check('four start buttons; the archive of mission 3 has five places', (await page.locator('[data-testid=button-start]').count()) === 4 && (await page.textContent(`${M3} [data-testid=intro-archive] summary`)).includes('0/5'));
+  check('the help text names "Yükle" and the R key', (await page.textContent('.title-help')).includes('"Yükle"') && (await page.textContent('.title-help')).includes('yükleme ve bırakma için R'));
   check('nothing written by a visit', (await page.evaluate(() => localStorage.length)) === 0);
 
   // ---------- the mission ----------
@@ -158,7 +158,9 @@ async function card(page) {
   const co2 = (await inPage()).co2;
   check('while the runner is fast the meter shows carbon dioxide "çok" and breathing "hızlı"', co2.includes('Karbondioksiti azalt:çok:hızlı'), co2.join(','));
   check('loading brings carbon dioxide back: "normal", breathing "normal" again in that step', co2.includes('Karbondioksiti azalt:normal:normal'), co2.join(','));
-  check('before the runner, breathing is never fast', !co2.some((x) => !x.startsWith('Karbondioksiti azalt') && x.endsWith(':hızlı')), co2.join(','));
+  // only the steps before the runner (the meter is redrawn 4 times a second, so it can show the runner's values for a moment after the task changed)
+  const before = ['Kanı akciğerlere götür:', 'Bir hava keseciği tara:', 'Alyuvarlara oksijen yükle:'];
+  check('before the runner, breathing is never fast', !co2.some((x) => before.some((b) => x.startsWith(b)) && x.endsWith(':hızlı')), co2.join(','));
   check("Menti explains the runner and the breathing centre", [...seen.notes].some((n) => n.includes('soluk alma merkezi soluk almayı hızlandırıyor')), [...seen.notes].join(' | '));
   await page.waitForTimeout(400);
   check('"Kanıt · 3/3"', (await page.textContent('[data-testid=button-evidence]')).includes('3/3'));
@@ -186,7 +188,7 @@ async function card(page) {
   await page.click('[data-testid=button-archive-close]');
 
   await page.goto(URL + '?sinif=11');
-  check('after a refresh the worlds screen shows "3 görev · 1 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('3 görev · 1 tamamlandı'));
+  check('after a refresh the worlds screen shows "4 görev · 1 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('4 görev · 1 tamamlandı'));
   await page.click('[data-testid=world-11-biyoloji]');
   check('start screen: mission 3 "Tamamlandı", missions 1 and 2 still new', (await page.textContent(`${M3} [data-testid=mission-status]`)) === 'Tamamlandı' && (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=mission-status]')) === 'Yeni görev' && (await page.textContent('[data-testid=mission-dort-oda] [data-testid=mission-status]')) === 'Yeni görev');
   check('no missing files', notFound.length === 0, notFound.join(', '));

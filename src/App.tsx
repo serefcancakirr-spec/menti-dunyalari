@@ -10,15 +10,18 @@ import {
   goalReached,
   HEART_NOTES,
   ILK_DAMLA,
+  isSprint,
   kindOfStep,
   loadGoal,
   missionById,
+  MUSCLE_NOTES,
   type CardId,
   type Mission,
   type MissionStep,
   type TargetKind,
 } from './game/mission';
 import { EVIDENCE, extraAfterLoad, RUNNER_EXTRA } from './game/breath';
+import { FIBRE_LIMIT, muscleAfterRelease, REST_BPM, SPRINT_BPM, SPRINT_SECONDS, SPRINT_START } from './game/muscle';
 import type { BreathEvent } from './scene/Lungs';
 import type { HeartEvent } from './game/heart';
 import { problemOf, type Problem } from './game/problem';
@@ -106,8 +109,10 @@ export default function App() {
   useEffect(() => {
     runtime.want = playing ? kindOfStep(mission, step) : null;
     runtime.scan = 0;
-    runtime.breath.on = playing && !!mission.breath;
-    runtime.breath.want = playing && mission.breath ? breathWant(mission.steps[step]) : null;
+    const gas = !!mission.breath || !!mission.muscle;
+    runtime.breath.on = playing && gas;
+    runtime.breath.place = mission.muscle ? 'body' : 'lung';
+    runtime.breath.want = playing && gas ? breathWant(mission.steps[step]) : null;
     runtime.breath.progress = 0;
     loadsRef.current = 0;
     setLoads(0);
@@ -160,8 +165,9 @@ export default function App() {
         if (!noteRef.current) say(HEART_NOTES.wall, 3);
       } else if (e.type === 'zone') {
         if (e.zone === 'lung') say(mission.breath ? BREATH_NOTES.lung : HEART_NOTES.lung, 6);
-        else if (e.zone === 'body') say(HEART_NOTES.body, 6);
+        else if (e.zone === 'body') say(mission.muscle ? MUSCLE_NOTES.body : HEART_NOTES.body, 6);
         else if (mission.breath && runtime.breath.s >= 0 && breathWant(mission.steps[stepRef.current])) say(BREATH_NOTES.left, 6);
+        else if (mission.muscle && e.zone === 'vein' && runtime.breath.s >= 0 && breathWant(mission.steps[stepRef.current])) say(MUSCLE_NOTES.left, 6);
       } else if (e.type === 'pass' && e.exit.valve) say(HEART_NOTES.passed(e.exit.valve.name), 4);
       const st = mission.steps[stepRef.current];
       const ev = { type: e.type, room: e.type === 'enter' ? e.room : undefined, exitId: e.type === 'pass' ? e.exit.id : undefined };
@@ -174,11 +180,31 @@ export default function App() {
     runtime.breath.extra = RUNNER_EXTRA;
     say(BREATH_NOTES.runner, 9);
   }, [say]);
+  /** Kas Acil Durumu: the runner sprints: the heart beats faster, the muscle needs oxygen before the time is up. */
+  const sprintStarts = useCallback(
+    (tired = false) => {
+      const b = runtime.breath;
+      runtime.bpm = SPRINT_BPM;
+      b.muscle = SPRINT_START;
+      b.timeLeft = SPRINT_SECONDS;
+      b.timed = true;
+      b.used = [];
+      loadsRef.current = 0;
+      setLoads(0);
+      say(tired ? MUSCLE_NOTES.tired : MUSCLE_NOTES.sprint, 9);
+    },
+    [say],
+  );
   const onBreath = useCallback(
     (e: BreathEvent) => {
       const s = stepRef.current;
       const st = mission.steps[s];
       const want = breathWant(st);
+      if (e.type === 'timeout') {
+        // no penalty: the time and the count start again, nothing is erased
+        if (isSprint(st)) sprintStarts(true);
+        return;
+      }
       if (e.type === 'scanned') {
         if (want === 'scan') finishStep(s);
         return;
@@ -188,6 +214,16 @@ export default function App() {
       const n = loadsRef.current + 1;
       loadsRef.current = n;
       setLoads(n);
+      if (mission.muscle) {
+        runtime.breath.muscle = muscleAfterRelease(runtime.breath.muscle);
+        if (n >= goal) {
+          runtime.breath.timed = false;
+          finishStep(s);
+        } else if (n === 1 && !isSprint(st)) say(MUSCLE_NOTES.darker, 5);
+        else if (isSprint(st) && runtime.breath.near >= 0 && (runtime.breath.used[runtime.breath.near] ?? 0) >= FIBRE_LIMIT) say(MUSCLE_NOTES.next, 3);
+        else if (!noteRef.current || noteRef.current.startsWith('Oksijen kasa geçti')) say(MUSCLE_NOTES.released(n, goal), 3);
+        return;
+      }
       if (isRunner(st)) runtime.breath.extra = extraAfterLoad(runtime.breath.extra);
       if (n >= goal) {
         // the next evidence is told when the card closes
@@ -197,17 +233,22 @@ export default function App() {
       // the count is in the task too: it never hides an evidence note or the runner's note
       else if (!noteRef.current || noteRef.current.startsWith('Alyuvar oksijen aldı')) say(BREATH_NOTES.loaded(n, goal), 3);
     },
-    [mission, finishStep, say],
+    [mission, finishStep, say, sprintStarts],
   );
   const closeCard = () => {
     const done = stepRef.current >= mission.steps.length;
     setModal(done ? { kind: 'done' } : null);
-    if (done) return;
+    if (done) {
+      // after the sprint the runner slows down and the heart calms
+      runtime.bpm = REST_BPM;
+      return;
+    }
     if (afterCard.current) {
       say(afterCard.current, 5);
       afterCard.current = '';
     }
     if (isRunner(mission.steps[stepRef.current])) runnerStarts();
+    if (mission.muscle && isSprint(mission.steps[stepRef.current])) sprintStarts();
   };
   const eraseProgress = () => {
     clearProgress(deviceStore());
@@ -273,7 +314,8 @@ export default function App() {
     const first = firstStep(m, (id) => !!savedRef.current.progress.archive[id]);
     setStep(first);
     if (m.breath && isRunner(m.steps[first])) runnerStarts();
-    else if (m.scene === 'heart') say(m.breath ? BREATH_NOTES.start : HEART_NOTES.start, 7);
+    else if (m.muscle && isSprint(m.steps[first])) sprintStarts();
+    else if (m.scene === 'heart') say(m.breath ? BREATH_NOTES.start : m.muscle ? MUSCLE_NOTES.start : HEART_NOTES.start, 7);
     setPlaying(true);
   };
 
@@ -367,7 +409,7 @@ export default function App() {
   const total = mission.steps.length;
   const foundCount = mission.steps.filter((s) => found(s.card)).length;
   const current = mission.steps[step];
-  const want = mission.breath ? breathWant(current) : null;
+  const want = mission.breath || mission.muscle ? breathWant(current) : null;
   const goal = loadGoal(current);
   const breath = mission.breath ? { evidence: evidenceFound(found, current ? current.card : null, loads), total: EVIDENCE.length } : undefined;
   const view: MissionView = current
@@ -383,6 +425,7 @@ export default function App() {
         place: mission.place,
         note,
         breath,
+        muscle: !!mission.muscle,
       }
     : {
         title: `${mission.name} tamamlandı`,
@@ -395,6 +438,7 @@ export default function App() {
         place: mission.place,
         note,
         breath,
+        muscle: !!mission.muscle,
       };
 
   return (
@@ -409,6 +453,7 @@ export default function App() {
               onScanned={onScanned}
               onHeartEvent={onHeartEvent}
               breath={!!mission.breath}
+              muscle={!!mission.muscle}
               start={mission.start ?? 'vena-cava'}
               onBreath={onBreath}
             />

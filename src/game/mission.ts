@@ -24,7 +24,12 @@ export type CardId =
   | 'alveol'
   | 'gaz-alisverisi'
   | 'soluk-merkezi'
-  | 'hemoglobin';
+  | 'hemoglobin'
+  | 'akciger-toplardamari'
+  | 'aort'
+  | 'kilcal-damar'
+  | 'doku-gaz-alisverisi'
+  | 'egzersizde-dolasim';
 
 export interface ArchiveCard {
   id: CardId;
@@ -111,6 +116,32 @@ export const CARDS: Record<CardId, ArchiveCard> = {
     name: 'Hemoglobin',
     text: 'Alyuvarlardaki demir içeren proteindir. Oksijeni bağlayıp taşır; oksijen bağlayınca kan parlak kırmızı olur.',
   },
+  // Oyun Aşaması 7 "Kas Acil Durumu": card texts approved by the teacher with the plan (25 Dec 2026); a Biology teacher's check is welcome
+  'akciger-toplardamari': {
+    id: 'akciger-toplardamari',
+    name: 'Akciğer toplardamarı',
+    text: 'Akciğerden sol kulakçığa oksijence zengin kan getirir. Kanı kalbe taşıdığı için toplardamardır; oksijenli kan taşımasıyla öteki toplardamarlardan ayrılır.',
+  },
+  aort: {
+    id: 'aort',
+    name: 'Aort',
+    text: 'Vücudun en büyük atardamarıdır. Sol karıncıktan çıkan oksijenli kanı bütün vücuda dağıtır; büyük dolaşım burada başlar. Kalın ve esnek duvarı yüksek basınca dayanır.',
+  },
+  'kilcal-damar': {
+    id: 'kilcal-damar',
+    name: 'Kılcal damar',
+    text: 'Atardamarlarla toplardamarları birbirine bağlayan en ince damarlardır. Duvarları tek kat hücreden oluşur; bu yüzden kan ile doku arasındaki madde alışverişi burada olur.',
+  },
+  'doku-gaz-alisverisi': {
+    id: 'doku-gaz-alisverisi',
+    name: 'Dokuda gaz alışverişi',
+    text: 'Kandaki oksijen, oksijeni az olan kas hücrelerine geçer; kasın ürettiği karbondioksit de kana geçer. Gazlar çok olduğu yerden az olduğu yere yayılır (difüzyon). Bu yüzden kan kastan koyu renkli çıkar.',
+  },
+  'egzersizde-dolasim': {
+    id: 'egzersizde-dolasim',
+    name: 'Egzersizde dolaşım',
+    text: 'Çalışan kas daha çok oksijen harcar ve daha çok karbondioksit üretir. Kalp daha hızlı ve güçlü atar, kastaki kılcallara daha çok kan gelir. Böylece kasın ihtiyacı karşılanır ve iç denge (homeostazi) korunur.',
+  },
 };
 
 export interface MissionStep {
@@ -121,9 +152,18 @@ export interface MissionStep {
    * Dört Oda: the step is done when Menti enters this room or passes this exit (İlk Damla: by scanning a cell).
    * Nefes Teslimatı also: scan an air sac, or load this many red blood cells next to the air sacs
    * (`runner` = the runner speeds up when the step starts: more carbon dioxide in the blood).
+   * Kas Acil Durumu (Oyun Aşaması 7): scan a muscle fibre, or give the oxygen of this many red blood cells
+   * to the muscle (`sprint` = the runner sprints: the heart beats faster and there is a time limit).
    */
-  goal?: { enter: RoomId } | { pass: string } | { scan: 'alveolus' } | { load: number; runner?: boolean };
+  goal?:
+    | { enter: RoomId }
+    | { pass: string }
+    | { scan: 'alveolus' | 'muscle' }
+    | { load: number; runner?: boolean }
+    | { release: number; sprint?: boolean };
 }
+
+export type HeartStart = 'vena-cava' | 'sag-karincik' | 'akciger-toplardamari';
 
 export interface Mission {
   id: string;
@@ -142,10 +182,12 @@ export interface Mission {
   lead: string;
   /** Shown at the end of the mission and while roaming afterwards. */
   next: string;
-  /** Where Menti starts in the heart: in the vena cava (Dört Oda) or just before the right ventricle. */
-  start?: 'vena-cava' | 'sag-karincik';
+  /** Where Menti starts in the heart: in the vena cava (Dört Oda), just before the right ventricle, or in a pulmonary vein. */
+  start?: HeartStart;
   /** Nefes Teslimatı: Menti's meter for oxygen and carbon dioxide and the evidence notebook. */
   breath?: boolean;
+  /** Kas Acil Durumu: the muscle fibres, "Bırak", the muscle's meter and the model at the end. */
+  muscle?: boolean;
 }
 
 export const ILK_DAMLA: Mission = {
@@ -246,13 +288,58 @@ export const NEFES: Mission = {
   scene: 'heart',
   place: 'Akciğer',
   lead: 'Bir koşucu yarışıyor. Menti onun akciğerlerinde kana oksijen yüklüyor.',
-  next: 'Sıradaki görev: yakında',
+  next: 'Sıradaki görev: Kas Acil Durumu',
   start: 'sag-karincik',
   breath: true,
 };
 
+/**
+ * Oyun Aşaması 7 (plan and card texts approved 25 Dec 2026, 60 seconds for the sprint, no penalty when the time
+ * is up): Menti takes the oxygen-rich blood from a pulmonary vein through the left heart and the aorta to the
+ * leg muscle's capillaries, gives the oxygen of red blood cells to the muscle, then the runner sprints: the heart
+ * beats faster and the muscle needs oxygen before the time is up. The end shows a model of the systemic circulation.
+ */
+export const KAS: Mission = {
+  id: 'kas-acil-durumu',
+  world: '11-biyoloji',
+  number: 4,
+  name: 'Kas Acil Durumu',
+  question: 'Çalışan kas oksijeni nasıl alır?',
+  outcome: ILK_DAMLA.outcome,
+  steps: [
+    {
+      card: 'akciger-toplardamari',
+      task: 'Oksijenli kanı kalbe getir',
+      hint: 'Akciğer toplardamarları kanı kalbin hangi odasına getirir? Akışla ilerle.',
+      goal: { enter: 'sol-kulakcik' },
+    },
+    {
+      card: 'aort',
+      task: 'Kanı bütün vücuda gönder',
+      hint: 'Sol karıncıktan çıkan en büyük atardamarı bul. Kapakçık kalp atışıyla açılınca geçersin.',
+      goal: { pass: 'lv-ao' },
+    },
+    { card: 'kilcal-damar', task: 'Bir kas lifini tara', hint: 'Bacak kasının kılcallarında duvardaki parlayan kas lifine yaklaş, "Tara"yı basılı tut.', goal: { scan: 'muscle' } },
+    { card: 'doku-gaz-alisverisi', task: 'Kasa oksijen bırak', hint: 'Parlayan kas lifine yaklaş ve "Bırak"ı basılı tut.', goal: { release: 5 } },
+    {
+      card: 'egzersizde-dolasim',
+      task: 'Kası yetiştir',
+      hint: 'Koşucu depar atıyor! Süre bitmeden kas liflerine oksijen bırak.',
+      goal: { release: 5, sprint: true },
+    },
+  ],
+  summary:
+    'Sol karıncık oksijenli kanı aort ile büyük dolaşıma gönderir. Kas kılcallarında oksijen kandan kasa, karbondioksit kastan kana geçer; kan koyulaşır ve toplardamarlarla kalbe döner. Kas çok çalışınca kalp hızlanır ve kasa daha çok kan gelir. Böylece kasın ihtiyacı karşılanır, iç denge (homeostazi) korunur.',
+  scene: 'heart',
+  place: 'Bacak kası',
+  lead: 'Koşucu yarışın son düzlüğünde. Menti oksijenli kanı onun bacak kasına götürüyor.',
+  next: 'Sıradaki görev: Tam Tur (yakında)',
+  start: 'akciger-toplardamari',
+  muscle: true,
+};
+
 /** The world's missions in order. */
-export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES];
+export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS];
 export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
 
 /** Short messages Menti shows in the heart (Oyun Aşaması 5). The heart sound note was approved on 16 Dec 2026. */
@@ -276,6 +363,18 @@ export const BREATH_NOTES = {
     'Koşucu hızlandı! Kasları çok karbondioksit üretiyor. Kanda karbondioksit artınca soluk alma merkezi soluk almayı hızlandırıyor.',
   loaded: (n: number, goal: number) => `Alyuvar oksijen aldı: ${n}/${goal}`,
   evidence: (text: string) => `Kanıt defterine yazıldı: ${text}`,
+};
+
+/** Menti's messages in Kas Acil Durumu (Oyun Aşaması 7). */
+export const MUSCLE_NOTES = {
+  start: 'Akciğer toplardamarındasın: bu kan akciğerden yeni geldi, oksijeni çok. Akışla kalbe ilerle.',
+  body: 'Bacak kasının kılcallarındasın: kan burada yavaş akar. Duvardaki kas liflerine bak.',
+  left: 'Kastan çıktın. Kan dolaşıp yine kasa gelecek; orada devam edersin.',
+  sprint: 'Koşucu depar atıyor! Kas çok oksijen harcıyor. Kalp hızlandı: kasa daha çok kan gidiyor. Süre bitmeden oksijen bırak.',
+  released: (n: number, goal: number) => `Oksijen kasa geçti: ${n}/${goal}`,
+  next: 'Bu kas lifi oksijenini aldı. Halkalı sıradaki kas lifine yüz.',
+  tired: 'Süre bitti, kas yoruldu. Tekrar dene: süre ve sayım baştan başladı.',
+  darker: 'Alyuvar oksijenini bıraktı ve koyulaştı. Kas da karbondioksitini kana verdi.',
 };
 
 /**
@@ -328,17 +427,28 @@ export function kindOfStep(m: Mission, step: number): TargetKind | null {
   return s && !s.goal ? (CARDS[s.card].kind ?? null) : null;
 }
 
-/** Nefes Teslimatı: what the step wants next to the air sacs ("Tara" or "Yükle"), or null. */
+/**
+ * Nefes Teslimatı and Kas Acil Durumu: what the step wants next to the air sacs or the muscle fibres:
+ * "Tara", or the third button ("Yükle" in the lungs, "Bırak" in the muscle), or null.
+ */
 export function breathWant(step: MissionStep | undefined): 'scan' | 'load' | null {
   if (!step?.goal) return null;
   if ('scan' in step.goal) return 'scan';
-  if ('load' in step.goal) return 'load';
+  if ('load' in step.goal || 'release' in step.goal) return 'load';
   return null;
 }
 
-/** How many red blood cells the step wants loaded (0 = not a loading step). */
+/** How many red blood cells the step wants loaded or emptied (0 = not such a step). */
 export function loadGoal(step: MissionStep | undefined): number {
-  return step?.goal && 'load' in step.goal ? step.goal.load : 0;
+  if (!step?.goal) return 0;
+  if ('load' in step.goal) return step.goal.load;
+  if ('release' in step.goal) return step.goal.release;
+  return 0;
+}
+
+/** Kas Acil Durumu: the runner's sprint (faster heart, time limit). */
+export function isSprint(step: MissionStep | undefined): boolean {
+  return !!step?.goal && 'release' in step.goal && !!step.goal.sprint;
 }
 
 /** Dört Oda: does this heart event finish the step? */
