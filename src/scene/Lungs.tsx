@@ -67,7 +67,7 @@ export function Alveoli({ centres }: { centres: Vector3[] }) {
       const fade = Math.min(1, Math.max(0.2, (camera.position.distanceTo(centres[i]) - ALVEOLUS_RADIUS - 0.2) / 2.5));
       const m = mats.current[i];
       if (m) {
-        m.emissiveIntensity = 0.25 + 0.35 * fill + (b.want && b.near === i ? 0.35 + 0.25 * Math.sin(runtime.time * 6) : 0);
+        m.emissiveIntensity = 0.25 + 0.35 * fill + (b.want && b.place === 'lung' && b.near === i ? 0.35 + 0.25 * Math.sin(runtime.time * 6) : 0);
         m.opacity = 0.82 * fade;
       }
       const rim = rims.current[i];
@@ -76,7 +76,7 @@ export function Alveoli({ centres }: { centres: Vector3[] }) {
     // a ring on the air sac to go to (like the marked cell of İlk Damla)
     const r = ring.current;
     if (!r) return;
-    const show = !!b.want && b.near >= 0 && b.near < centres.length;
+    const show = !!b.want && b.place === 'lung' && b.near >= 0 && b.near < centres.length;
     r.visible = show;
     if (!show) return;
     r.position.copy(centres[b.near]);
@@ -195,7 +195,8 @@ const CO2_COLOUR = new Color('#8d86a8');
  * The gas dots of a load: oxygen from the air sac to the red blood cell, carbon dioxide the other way.
  * Oyun Aşaması 7 (`toWall`): in the muscle the other way round: oxygen from the cell to the muscle fibre.
  */
-export function GasPuffs({ centres, toWall = false }: { centres: Vector3[]; toWall?: boolean }) {
+export function GasPuffs({ centres, place = 'lung' }: { centres: Vector3[]; place?: GasPlace }) {
+  const toWall = place === 'body';
   const count = O2_DOTS + CO2_DOTS;
   const mesh = useRef<InstancedMesh>(null);
   const state = useRef({ loads: runtime.breath.loads, t: -1, from: new Vector3(), to: new Vector3() });
@@ -213,7 +214,7 @@ export function GasPuffs({ centres, toWall = false }: { centres: Vector3[]; toWa
     const b = runtime.breath;
     if (b.loads !== st.loads) {
       st.loads = b.loads;
-      if (b.near >= 0 && b.near < centres.length) {
+      if (b.place === place && b.near >= 0 && b.near < centres.length) {
         st.t = 0;
         st.from.copy(centres[b.near]);
         st.to.set(runtime.menti.x, runtime.menti.y, runtime.menti.z);

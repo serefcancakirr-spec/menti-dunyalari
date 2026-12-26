@@ -113,12 +113,12 @@ export function MuscleFibres({ centres, directions }: { centres: Vector3[]; dire
         m.opacity = fade;
         // in the sprint, a fibre that has had its red blood cells is calmer
         const full = b.timed && !fibreOpen(b.used, i, true);
-        m.emissiveIntensity = (full ? 0.12 : 0.22 + 0.15 * squeeze) + (b.want && b.near === i ? 0.5 + 0.3 * Math.sin(runtime.time * 6) : 0);
+        m.emissiveIntensity = (full ? 0.12 : 0.22 + 0.15 * squeeze) + (b.want && b.place === 'body' && b.near === i ? 0.5 + 0.3 * Math.sin(runtime.time * 6) : 0);
       }
     }
     const r = ring.current;
     if (!r) return;
-    const show = !!b.want && b.near >= 0 && b.near < centres.length;
+    const show = !!b.want && b.place === 'body' && b.near >= 0 && b.near < centres.length;
     r.visible = show;
     if (!show) return;
     r.position.copy(centres[b.near]);

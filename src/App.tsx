@@ -10,17 +10,21 @@ import {
   goalReached,
   HEART_NOTES,
   ILK_DAMLA,
+  isMap,
   isSprint,
   kindOfStep,
   loadGoal,
   missionById,
   MUSCLE_NOTES,
+  placeOfStep,
+  TOUR_NOTES,
   type CardId,
   type Mission,
   type MissionStep,
   type TargetKind,
 } from './game/mission';
 import { EVIDENCE, extraAfterLoad, RUNNER_EXTRA } from './game/breath';
+import { STOP_BY_ID } from './game/tour';
 import { FIBRE_LIMIT, muscleAfterRelease, REST_BPM, SPRINT_BPM, SPRINT_SECONDS, SPRINT_START } from './game/muscle';
 import type { BreathEvent } from './scene/Lungs';
 import type { HeartEvent } from './game/heart';
@@ -33,6 +37,7 @@ import { Hud, type MissionView } from './ui/Hud';
 import { Hub } from './ui/Hub';
 import { ArchiveOverlay, EvidenceOverlay, MissionDone, NewCard } from './ui/MissionUI';
 import { ProblemPanel, SceneGuard } from './ui/Problem';
+import { MapBuilder } from './ui/TourMap';
 import { WorldIntro } from './ui/WorldIntro';
 
 function hasWebGL(): boolean {
@@ -90,7 +95,7 @@ export default function App() {
   const noteTimer = useRef(0);
   const soundTold = useRef(false);
   const [step, setStep] = useState(0);
-  const [modal, setModal] = useState<null | { kind: 'card'; card: CardId } | { kind: 'archive' } | { kind: 'evidence' } | { kind: 'done' }>(null);
+  const [modal, setModal] = useState<null | { kind: 'card'; card: CardId } | { kind: 'archive' } | { kind: 'evidence' } | { kind: 'map' } | { kind: 'done' }>(null);
   // Oyun Aşaması 6: red blood cells loaded in the current step, and a note to show when the card closes
   const [loads, setLoads] = useState(0);
   const loadsRef = useRef(0);
@@ -109,9 +114,10 @@ export default function App() {
   useEffect(() => {
     runtime.want = playing ? kindOfStep(mission, step) : null;
     runtime.scan = 0;
-    const gas = !!mission.breath || !!mission.muscle;
+    const gas = !!mission.breath || !!mission.muscle || !!mission.tour;
     runtime.breath.on = playing && gas;
-    runtime.breath.place = mission.muscle ? 'body' : 'lung';
+    // Tam Tur: the lungs first, then the muscle
+    runtime.breath.place = placeOfStep(mission, step);
     runtime.breath.want = playing && gas ? breathWant(mission.steps[step]) : null;
     runtime.breath.progress = 0;
     loadsRef.current = 0;
@@ -155,7 +161,13 @@ export default function App() {
   }, []);
   const onHeartEvent = useCallback(
     (e: HeartEvent) => {
+      const tourWant = mission.tour ? breathWant(mission.steps[stepRef.current]) : null;
       if (e.type === 'wrong' && e.exit.why) say(e.exit.why, 7);
+      else if (mission.tour && e.type === 'enter') say(TOUR_NOTES.room(STOP_BY_ID[e.room].name), 5);
+      else if (mission.tour && e.type === 'wall') {
+        if (!noteRef.current) say(TOUR_NOTES.wall, 3);
+      } else if (mission.tour && e.type === 'zone' && e.zone === 'lung' && tourWant) say(TOUR_NOTES.lung, 6);
+      else if (mission.tour && e.type === 'zone' && e.zone === 'body' && tourWant) say(TOUR_NOTES.body, 6);
       else if (e.type === 'wait') {
         if (!soundTold.current) {
           soundTold.current = true;
@@ -214,6 +226,11 @@ export default function App() {
       const n = loadsRef.current + 1;
       loadsRef.current = n;
       setLoads(n);
+      if (mission.tour) {
+        if (n >= goal) finishStep(s);
+        else say(runtime.breath.place === 'body' ? TOUR_NOTES.released(n, goal) : TOUR_NOTES.loaded(n, goal), 3);
+        return;
+      }
       if (mission.muscle) {
         runtime.breath.muscle = muscleAfterRelease(runtime.breath.muscle);
         if (n >= goal) {
@@ -249,6 +266,12 @@ export default function App() {
     }
     if (isRunner(mission.steps[stepRef.current])) runnerStarts();
     if (mission.muscle && isSprint(mission.steps[stepRef.current])) sprintStarts();
+    if (mission.tour && isMap(mission.steps[stepRef.current])) openMap();
+  };
+  /** Tam Tur: the loop is done, the student builds the map of the blood's way (the game waits meanwhile). */
+  const openMap = () => {
+    setModal({ kind: 'map' });
+    say(TOUR_NOTES.map, 6);
   };
   const eraseProgress = () => {
     clearProgress(deviceStore());
@@ -315,7 +338,10 @@ export default function App() {
     setStep(first);
     if (m.breath && isRunner(m.steps[first])) runnerStarts();
     else if (m.muscle && isSprint(m.steps[first])) sprintStarts();
-    else if (m.scene === 'heart') say(m.breath ? BREATH_NOTES.start : m.muscle ? MUSCLE_NOTES.start : HEART_NOTES.start, 7);
+    else if (m.tour && isMap(m.steps[first])) {
+      setModal({ kind: 'map' });
+      say(TOUR_NOTES.map, 6);
+    } else if (m.scene === 'heart') say(m.breath ? BREATH_NOTES.start : m.muscle ? MUSCLE_NOTES.start : m.tour ? TOUR_NOTES.start : HEART_NOTES.start, 7);
     setPlaying(true);
   };
 
@@ -409,7 +435,7 @@ export default function App() {
   const total = mission.steps.length;
   const foundCount = mission.steps.filter((s) => found(s.card)).length;
   const current = mission.steps[step];
-  const want = mission.breath || mission.muscle ? breathWant(current) : null;
+  const want = mission.breath || mission.muscle || mission.tour ? breathWant(current) : null;
   const goal = loadGoal(current);
   const breath = mission.breath ? { evidence: evidenceFound(found, current ? current.card : null, loads), total: EVIDENCE.length } : undefined;
   const view: MissionView = current
@@ -426,6 +452,8 @@ export default function App() {
         note,
         breath,
         muscle: !!mission.muscle,
+        release: placeOfStep(mission, step) === 'body',
+        tour: !!mission.tour,
       }
     : {
         title: `${mission.name} tamamlandı`,
@@ -439,6 +467,7 @@ export default function App() {
         note,
         breath,
         muscle: !!mission.muscle,
+        tour: !!mission.tour,
       };
 
   return (
@@ -454,6 +483,7 @@ export default function App() {
               onHeartEvent={onHeartEvent}
               breath={!!mission.breath}
               muscle={!!mission.muscle}
+              tour={!!mission.tour}
               start={mission.start ?? 'vena-cava'}
               onBreath={onBreath}
             />
@@ -470,6 +500,7 @@ export default function App() {
         onEvidence={() => setModal({ kind: 'evidence' })}
       />
       {modal?.kind === 'card' && !problem && <NewCard id={modal.card} mission={mission} count={Math.min(step, total)} onClose={closeCard} />}
+      {modal?.kind === 'map' && !problem && <MapBuilder onDone={() => finishStep(stepRef.current)} />}
       {modal?.kind === 'archive' && !problem && <ArchiveOverlay mission={mission} found={found} onClose={() => setModal(null)} />}
       {modal?.kind === 'evidence' && !problem && breath && <EvidenceOverlay found={breath.evidence} onClose={() => setModal(null)} />}
       {modal?.kind === 'done' && !problem && (

@@ -397,3 +397,41 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-height: 480px) {
   .hud.has-action .hud-note { left: calc(50% - 32px); max-width: calc(100% - 420px); }
 }
+
+/* Oyun Aşaması 8: Tam Tur – the circulation map (small on the screen, large when the student builds it) */
+.tour-map { display: block; width: 100%; max-width: 330px; height: auto; margin: 0 auto; }
+.tour-map.is-small { width: 104px; }
+.tour-heart { fill: rgba(255, 120, 130, 0.1); stroke: rgba(255, 210, 214, 0.35); stroke-width: 1.5; }
+.tour-septum { stroke: rgba(255, 210, 214, 0.35); stroke-width: 1.5; }
+.tour-way { stroke: rgba(255, 255, 255, 0.18); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 4 5; }
+.tour-way.is-on { stroke-width: 5; stroke-dasharray: none; }
+.tour-stop { fill: #2a0812; stroke: rgba(255, 255, 255, 0.4); stroke-width: 2; }
+.tour-stop.is-on { stroke: #ffffff; }
+.tour-stop.is-next { fill: #062224; stroke: var(--accent); stroke-width: 3; }
+.tour-here { fill: none; stroke: var(--accent); stroke-width: 3; }
+.tour-q { fill: var(--accent); font-size: 12px; font-weight: 800; text-anchor: middle; }
+.tour-area { fill: var(--muted); font-size: 10px; text-anchor: middle; }
+.tour-label { fill: #ffffff; font-size: 10px; font-weight: 700; text-anchor: middle; paint-order: stroke; stroke: #16030a; stroke-width: 3px; }
+.minimap { margin-top: 6px; }
+.map-box { max-width: 720px; text-align: left; }
+.map-box h2 { margin: 0; }
+.map-lead { margin: 0; color: var(--muted); line-height: 1.45; }
+.map-body { display: grid; grid-template-columns: minmax(240px, 330px) 1fr; gap: 16px; align-items: start; }
+.map-side { display: grid; gap: 10px; }
+.map-count { margin: 0; font-weight: 700; }
+.map-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.map-choice { min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.06); color: var(--text); font: inherit; font-weight: 600; cursor: pointer; }
+.map-choice:hover, .map-choice:focus-visible { border-color: var(--accent); }
+.map-choice.is-wrong { border-color: var(--warm); background: rgba(255, 138, 120, 0.14); }
+.map-hint { margin: 0; padding: 8px 10px; border-radius: 10px; background: rgba(91, 224, 220, 0.1); border: 1px solid rgba(91, 224, 220, 0.35); line-height: 1.45; }
+.map-hint.is-done { background: rgba(120, 220, 130, 0.12); border-color: rgba(120, 220, 130, 0.45); }
+.map-box .start { justify-self: center; }
+.map-key { justify-content: center; margin-top: 4px; }
+.done-model .tour-map { max-width: 320px; }
+@media (max-width: 600px) {
+  .map-body { grid-template-columns: 1fr; }
+  .tour-map { max-width: 230px; }
+}
+@media (max-height: 480px) {
+  .tour-map.is-small { width: 72px; }
+}

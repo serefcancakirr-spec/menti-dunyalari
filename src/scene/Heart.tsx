@@ -30,6 +30,7 @@ import {
 import { flowSpeed, pulse } from '../game/flow';
 import { flowIndex, TUBE_RADIUS, valveOpen, type Exit, type FlowLine, type Heart as HeartData, type Room, type Tube, type ZoneKind } from '../game/heart';
 import { runtime } from '../game/runtime';
+import type { GasPlace } from '../game/breath';
 import { seeded } from '../game/random';
 import { redCellGeometry } from './BloodCells';
 import { depthOf, FadeSplit, fadeGeometry, fadeMaterial } from './cell-fade';
@@ -284,7 +285,8 @@ function Sign({ exit, room }: { exit: Exit; room: Room }) {
   );
 }
 
-export function HeartWalls({ heart, perUnit, radial, muscle = false }: { heart: HeartData; perUnit: number; radial: number; muscle?: boolean }) {
+/** `signs` = false in Tam Tur (Oyun Aşaması 8): the student finds the way without signposts. */
+export function HeartWalls({ heart, perUnit, radial, muscle = false, signs = true }: { heart: HeartData; perUnit: number; radial: number; muscle?: boolean; signs?: boolean }) {
   return (
     <>
       {heart.pieces.map((p) =>
@@ -292,9 +294,10 @@ export function HeartWalls({ heart, perUnit, radial, muscle = false }: { heart: 
           <group key={p.id}>
             <RoomWall room={p} segmentsScale={perUnit} />
             {p.exits.map((e) => (e.correct ? <ValveMesh key={e.id} exit={e} /> : <ClosedPatch key={e.id} exit={e} />))}
-            {p.exits.map((e) => (
-              <Sign key={`sign-${e.id}`} exit={e} room={p} />
-            ))}
+            {signs &&
+              p.exits.map((e) => (
+                <Sign key={`sign-${e.id}`} exit={e} room={p} />
+              ))}
           </group>
         ) : (
           <TubeWalls key={p.id} tube={p} perUnit={perUnit} radial={radial} muscle={muscle} />
@@ -320,10 +323,11 @@ const CELL = { color: '#ffffff', roughness: 0.5, metalness: 0, emissive: '#2a020
  * oxygen: dark red on the right side of the heart, bright red after the lungs (and back after the body).
  * Oyun Aşaması 6: every load ("Yükle" next to an air sac) puts a red blood cell just in front of Menti,
  * between Menti and the air sac; it turns bright red at once and shines for a moment.
- * Oyun Aşaması 7 (`release`): in the muscle the same cell gives its oxygen away and turns dark red.
+ * Oyun Aşaması 7: in the muscle (the step's place is 'body') the same cell gives its oxygen away and turns dark red.
+ * Oyun Aşaması 8: `spotAngles` per place (Tam Tur has both the air sacs and the muscle fibres).
  * After Oyun Aşaması 6 (teacher's feedback): cells close to the camera are see-through (cell-fade.ts).
  */
-export function HeartCells({ line, count, alveolusAngles, release = false }: { line: FlowLine; count: number; alveolusAngles?: number[]; release?: boolean }) {
+export function HeartCells({ line, count, spotAngles }: { line: FlowLine; count: number; spotAngles?: Partial<Record<GasPlace, number[]>> }) {
   const geometry = useMemo(redCellGeometry, []);
   const camera = useThree((s) => s.camera);
   const cells = useMemo(() => {
@@ -339,6 +343,8 @@ export function HeartCells({ line, count, alveolusAngles, release = false }: { l
       turn: rand() * Math.PI * 2,
       light: rand(),
       loaded: -1,
+      /** the cell gave its oxygen (muscle) instead of taking it (lungs) */
+      gave: false,
     }));
   }, [count]);
   const loads = useRef(runtime.breath.loads);
@@ -374,7 +380,9 @@ export function HeartCells({ line, count, alveolusAngles, release = false }: { l
         const c = cells[pick];
         c.g = runtime.flowG + 1.2;
         const near = runtime.breath.near;
+        const alveolusAngles = spotAngles?.[runtime.breath.place];
         if (alveolusAngles && near >= 0 && near < alveolusAngles.length) c.angle = alveolusAngles[near];
+        c.gave = runtime.breath.place === 'body';
         c.rf = 0.5;
         c.drift = 0;
         c.loaded = runtime.time;
@@ -414,7 +422,7 @@ export function HeartCells({ line, count, alveolusAngles, release = false }: { l
       }
       tmp.q.setFromAxisAngle(c.axis, c.turn);
       tmp.mat.compose(tmp.p, tmp.q, tmp.one);
-      if (c.loaded >= 0 && release) {
+      if (c.loaded >= 0 && c.gave) {
         // Oyun Aşaması 7: the cell gives its oxygen to the muscle: bright red turning dark
         const flash = Math.max(0, 1 - (runtime.time - c.loaded) / LOADED_FLASH);
         tmp.c.copy(POOR).lerp(RICH, flash).multiplyScalar(1 + 0.8 * flash);

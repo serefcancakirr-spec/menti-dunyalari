@@ -29,7 +29,12 @@ export type CardId =
   | 'aort'
   | 'kilcal-damar'
   | 'doku-gaz-alisverisi'
-  | 'egzersizde-dolasim';
+  | 'egzersizde-dolasim'
+  | 'kucuk-dolasim'
+  | 'sol-karincik-duvari'
+  | 'buyuk-dolasim'
+  | 'ana-toplardamarlar'
+  | 'dolasim-homeostazi';
 
 export interface ArchiveCard {
   id: CardId;
@@ -142,6 +147,32 @@ export const CARDS: Record<CardId, ArchiveCard> = {
     name: 'Egzersizde dolaşım',
     text: 'Çalışan kas daha çok oksijen harcar ve daha çok karbondioksit üretir. Kalp daha hızlı ve güçlü atar, kastaki kılcallara daha çok kan gelir. Böylece kasın ihtiyacı karşılanır ve iç denge (homeostazi) korunur.',
   },
+  // Oyun Aşaması 8 "Tam Tur" (texts approved by the teacher on 26 Dec 2026)
+  'kucuk-dolasim': {
+    id: 'kucuk-dolasim',
+    name: 'Küçük dolaşım',
+    text: 'Sağ karıncıktan başlar, akciğerlere gider ve sol kulakçıkta biter. Kan burada karbondioksit verir, oksijen alır.',
+  },
+  'sol-karincik-duvari': {
+    id: 'sol-karincik-duvari',
+    name: 'Sol karıncık duvarı',
+    text: 'Sol karıncığın duvarı sağdakinden kalındır, çünkü kanı bütün vücuda pompalar.',
+  },
+  'buyuk-dolasim': {
+    id: 'buyuk-dolasim',
+    name: 'Büyük dolaşım',
+    text: 'Sol karıncıktan başlar, vücuda gider ve sağ kulakçıkta biter. Kan dokulara oksijen ve besin verir; karbondioksit ve atıkları alır.',
+  },
+  'ana-toplardamarlar': {
+    id: 'ana-toplardamarlar',
+    name: 'Ana toplardamarlar',
+    text: 'Üst ve alt ana toplardamarlar vücuttan dönen oksijeni az kanı sağ kulakçığa getirir. Toplardamarlardaki kapakçıklar kanın geri akmasını önler.',
+  },
+  'dolasim-homeostazi': {
+    id: 'dolasim-homeostazi',
+    name: 'Dolaşım ve homeostazi',
+    text: 'Dolaşım sistemi oksijeni, besinleri, hormonları ve ısıyı vücuda dağıtır; atıkları ilgili organlara taşır. Böylece vücudun iç dengesi (homeostazi) korunur.',
+  },
 };
 
 export interface MissionStep {
@@ -160,7 +191,8 @@ export interface MissionStep {
     | { pass: string }
     | { scan: 'alveolus' | 'muscle' }
     | { load: number; runner?: boolean }
-    | { release: number; sprint?: boolean };
+    | { release: number; sprint?: boolean }
+    | { map: true };
 }
 
 export type HeartStart = 'vena-cava' | 'sag-karincik' | 'akciger-toplardamari';
@@ -188,6 +220,11 @@ export interface Mission {
   breath?: boolean;
   /** Kas Acil Durumu: the muscle fibres, "Bırak", the muscle's meter and the model at the end. */
   muscle?: boolean;
+  /**
+   * Tam Tur (Oyun Aşaması 8): no signposts in the heart, both the air sacs and the muscle fibres, the circulation
+   * map that lights up on the way, and at the end the student builds the map of the blood's way.
+   */
+  tour?: boolean;
 }
 
 export const ILK_DAMLA: Mission = {
@@ -333,13 +370,41 @@ export const KAS: Mission = {
   scene: 'heart',
   place: 'Bacak kası',
   lead: 'Koşucu yarışın son düzlüğünde. Menti oksijenli kanı onun bacak kasına götürüyor.',
-  next: 'Sıradaki görev: Tam Tur (yakında)',
+  next: 'Sıradaki görev: Tam Tur',
   start: 'akciger-toplardamari',
   muscle: true,
 };
 
+/**
+ * Oyun Aşaması 8 (plan, the five card texts, hidden signposts and the map built by the student approved
+ * 26 Dec 2026): mission 5, a whole loop without a guide.
+ */
+export const TAM_TUR: Mission = {
+  id: 'tam-tur',
+  world: '11-biyoloji',
+  number: 5,
+  name: 'Tam Tur',
+  question: 'Kan vücutta nasıl tam bir tur atar?',
+  outcome: ILK_DAMLA.outcome,
+  steps: [
+    { card: 'kucuk-dolasim', task: 'Kana oksijen kazandır', hint: 'Kanın oksijen aldığı yere git ve 3 alyuvar için "Yükle"yi basılı tut. Yolu sen bul.', goal: { load: 3 } },
+    { card: 'sol-karincik-duvari', task: 'Kanı vücuda pompalayacak odayı bul', hint: 'Oksijenli kan kalbe döndü. Kanı bütün vücuda hangi oda pompalar?', goal: { enter: 'sol-karincik' } },
+    { card: 'buyuk-dolasim', task: 'Kasa oksijen ver', hint: 'Kanı vücuda götür ve kas liflerinin yanında 3 alyuvar için "Bırak"ı basılı tut.', goal: { release: 3 } },
+    { card: 'ana-toplardamarlar', task: 'Kanı kalbe geri getir', hint: 'Oksijeni azalan kan kalbin hangi odasına döner? Akışla ilerle.', goal: { enter: 'sag-kulakcik' } },
+    { card: 'dolasim-homeostazi', task: 'Dolaşım haritasını tamamla', hint: 'Kanın yolunu sırayla dokunarak kur. Yanlışta küçük bir ipucu çıkar.', goal: { map: true } },
+  ],
+  summary:
+    'Kan sağ karıncıktan akciğerlere gider, oksijen alıp sol kulakçığa döner (küçük dolaşım). Sol karıncık onu aort ile bütün vücuda gönderir; dokularda oksijen bırakan kan toplardamarlarla sağ kulakçığa döner (büyük dolaşım). Bu iki dolaşım hiç durmadan sürer ve vücudun iç dengesini (homeostazi) korur.',
+  scene: 'heart',
+  place: 'Bütün vücut',
+  lead: 'Menti bu kez rehbersiz: kanı akciğerlere, oradan bütün vücuda götürüp kalbe geri getiriyor. Tabela yok, yolu sen bul.',
+  next: 'Biyoloji dünyasının bütün görevlerini tamamladın!',
+  start: 'vena-cava',
+  tour: true,
+};
+
 /** The world's missions in order. */
-export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS];
+export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR];
 export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
 
 /** Short messages Menti shows in the heart (Oyun Aşaması 5). The heart sound note was approved on 16 Dec 2026. */
@@ -363,6 +428,18 @@ export const BREATH_NOTES = {
     'Koşucu hızlandı! Kasları çok karbondioksit üretiyor. Kanda karbondioksit artınca soluk alma merkezi soluk almayı hızlandırıyor.',
   loaded: (n: number, goal: number) => `Alyuvar oksijen aldı: ${n}/${goal}`,
   evidence: (text: string) => `Kanıt defterine yazıldı: ${text}`,
+};
+
+/** Menti's messages in Tam Tur (Oyun Aşaması 8): no signposts, so they ask rather than tell the way. */
+export const TOUR_NOTES = {
+  start: 'Ana toplardamardasın. Bu tur rehbersiz: tabela yok, kanın yolunu sen bul. Akışla kalbe ilerle.',
+  room: (name: string) => `Bu oda: ${name}. Kan buradan nereye gider?`,
+  wall: 'Burada çıkış yok. Kanın gideceği yeri düşün ve bir çıkışa yönel.',
+  lung: 'Akciğer kılcallarındasın. Hava keseciklerinin yanında "Yükle"yi basılı tut.',
+  body: 'Bacak kasının kılcallarındasın. Kas liflerinin yanında "Bırak"ı basılı tut.',
+  loaded: (n: number, goal: number) => `Alyuvar oksijen aldı: ${n}/${goal}`,
+  released: (n: number, goal: number) => `Oksijen kasa geçti: ${n}/${goal}`,
+  map: 'Tur tamam! Şimdi kanın yolunu haritada sen kur.',
 };
 
 /** Menti's messages in Kas Acil Durumu (Oyun Aşaması 7). */
@@ -444,6 +521,25 @@ export function loadGoal(step: MissionStep | undefined): number {
   if ('load' in step.goal) return step.goal.load;
   if ('release' in step.goal) return step.goal.release;
   return 0;
+}
+
+/** Tam Tur: the step where the student builds the map of the blood's way. */
+export function isMap(step: MissionStep | undefined): boolean {
+  return !!step?.goal && 'map' in step.goal;
+}
+
+/**
+ * Where the step's red blood cells are loaded or emptied: in the lungs or in the muscle. Steps without such a
+ * goal keep the place of the step before them (Tam Tur changes the place in the middle of the mission).
+ */
+export function placeOfStep(m: Mission, step: number): 'lung' | 'body' {
+  for (let i = Math.min(step, m.steps.length - 1); i >= 0; i--) {
+    const g = m.steps[i].goal;
+    if (g && 'load' in g) return 'lung';
+    if (g && 'release' in g) return 'body';
+    if (g && 'scan' in g) return g.scan === 'muscle' ? 'body' : 'lung';
+  }
+  return m.muscle ? 'body' : 'lung';
 }
 
 /** Kas Acil Durumu: the runner's sprint (faster heart, time limit). */

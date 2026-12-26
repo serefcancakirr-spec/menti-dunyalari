@@ -64,8 +64,7 @@ export function HeartPlayer({
   onBeat,
   onEvent,
   start = 'vena-cava',
-  alveoli,
-  place = 'lung',
+  spots,
 }: {
   heart: Heart;
   line: FlowLine;
@@ -73,12 +72,19 @@ export function HeartPlayer({
   onBeat?: (strength: number) => void;
   onEvent: (e: HeartEvent) => void;
   start?: HeartStart;
-  /** Nefes Teslimatı: the air sacs (Menti slows down in the lungs and finds the air sac to go to); Kas Acil Durumu: the muscle fibres. */
-  alveoli?: Alveolus[];
-  /** Where those places are: in the lungs or in the leg muscle (the body part). */
-  place?: GasPlace;
+  /**
+   * Nefes Teslimatı: the air sacs (Menti slows down in the lungs and finds the air sac to go to); Kas Acil Durumu:
+   * the muscle fibres; Tam Tur: both. The step's place (`runtime.breath.place`) says which ones count now.
+   */
+  spots?: Partial<Record<GasPlace, Alveolus[]>>;
 }) {
-  const lungIndex = useMemo(() => heart.pieces.findIndex((p) => p.kind === 'tube' && p.zones.some((z) => z.kind === place)), [heart, place]);
+  const tubeOf = useMemo(
+    () => ({
+      lung: heart.pieces.findIndex((p) => p.kind === 'tube' && p.zones.some((z) => z.kind === 'lung')),
+      body: heart.pieces.findIndex((p) => p.kind === 'tube' && p.zones.some((z) => z.kind === 'body')),
+    }),
+    [heart],
+  );
   const capsule = useRef<Group>(null);
   const headLight = useRef<PointLight>(null);
   const aheadLight = useRef<PointLight>(null);
@@ -123,6 +129,9 @@ export function HeartPlayer({
     // Nefes Teslimatı: the blood is slowest in the lung capillaries, and Menti almost stops while it works at an air sac
     // (Kas Acil Durumu: the same in the leg muscle's capillaries)
     const b = runtime.breath;
+    const place = b.place;
+    const alveoli = spots?.[place];
+    const lungIndex = tubeOf[place];
     if (alveoli && piece.kind === 'tube' && tmp.at.piece === lungIndex && zoneAt(piece, tmp.at.s) === place) {
       const working = !!b.want && b.inRange && (loading() || input.scanTouch || input.scanKey);
       speed *= working ? LOAD_SLOW : LUNG_SLOW;

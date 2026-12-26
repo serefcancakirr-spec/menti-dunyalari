@@ -8,6 +8,8 @@ import { useEffect, useRef, useState } from 'react';
 import { CARDS, type CardId, type Mission } from '../game/mission';
 import { EVIDENCE } from '../game/breath';
 import { BODY_MODEL } from '../game/muscle';
+import { STOPS } from '../game/tour';
+import { MapKey, TourMap } from './TourMap';
 import { input, runtime } from '../game/runtime';
 import { MentiArt } from '../menti/menti-art';
 
@@ -213,6 +215,13 @@ export function MissionDone({ mission, note, onContinue, onIntro }: { mission: M
           </div>
         )}
         {mission.muscle && <BodyModel />}
+        {mission.tour && (
+          <div className="done-model" data-testid="done-map">
+            <p className="card-kicker">Senin kurduğun dolaşım haritası</p>
+            <TourMap lit={STOPS.map((x) => x.id)} labels />
+            <MapKey />
+          </div>
+        )}
         <p className="outcome" data-testid="done-outcome">
           Öğrenme çıktısı: {mission.outcome.code}
         </p>

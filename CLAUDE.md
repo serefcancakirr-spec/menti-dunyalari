@@ -36,12 +36,14 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 7: logic 78/78, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 8: logic 85/85, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
   holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes);
   oyun6-test plays "Nefes Teslimatı" (steers to the marked air sac by `data-alv-dx/dy`, holds E / R there when `data-alv-in` is true) and
   checks the layout of the runner's step with progress put in storage before the page opens; oyun7-test plays "Kas Acil Durumu" the same way
-  (E / R next to the marked muscle fibre; `data-fibre-most` = most cells given to one fibre in the sprint) and checks the sprint step's layout.
+  (E / R next to the marked muscle fibre; `data-fibre-most` = most cells given to one fibre in the sprint) and checks the sprint step's layout;
+  oyun8-test plays "Tam Tur" (R in the lungs and the muscle, then builds the map with one wrong tap) and checks the first step's and the map
+  window's layout (`data-signs` on the canvas = signposts shown).
   The browser tests pick a mission's button inside its card (`[data-testid=mission-ilk-damla] [data-testid=button-start]`). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
@@ -53,8 +55,10 @@ Reply in the language the teacher writes in (usually Turkish).
   step up from medium at 50+ fps since Oyun Aşaması 2), `fps.ts` (smoothness meter), `joystick.ts`, `avoid.ts` (cells make way for the capsule
   and keep the camera's view clear), `fade.ts` (cells between the camera and Menti become see-through, `cellOpacity` by depth), `looks.ts` (the vessel's only look A "Derin kırmızı", blinking), `worlds.ts` (grades, subjects, game types,
   the 21 worlds, which are open, addresses `?sinif=11` / `?dunya=11-biyoloji`), `problem.ts` (messages when the 3D part stops),
-  `mission.ts` (missions "İlk Damla", "Dört Oda", "Nefes Teslimatı" and "Kas Acil Durumu": steps and goals, archive card texts approved by the teacher,
-  outcomes BİY.11.2.6 / BİY.11.2.7, scanning rules, Menti's notes `HEART_NOTES`, `BREATH_NOTES` and `MUSCLE_NOTES`, `evidenceFound`, `isSprint`), `muscle.ts`
+  `mission.ts` (missions "İlk Damla", "Dört Oda", "Nefes Teslimatı", "Kas Acil Durumu" and "Tam Tur": steps and goals, archive card texts approved by the teacher,
+  outcomes BİY.11.2.6 / BİY.11.2.7, scanning rules, Menti's notes `HEART_NOTES`, `BREATH_NOTES`, `MUSCLE_NOTES` and `TOUR_NOTES`, `evidenceFound`, `isSprint`,
+  `isMap`, `placeOfStep` = lungs or muscle for the step), `tour.ts` (Oyun Aşaması 8: the circulation map's ten `STOPS` with hints and oxygen,
+  `OFFERED` order, `tapStop`, `stopAt(piece, zone)` for the small map), `muscle.ts`
   (Oyun Aşaması 7: the muscle's oxygen "az / normal" (`muscleLevel`, `muscleAfterRelease`), the sprint (`SPRINT_SECONDS` 60, counted only in
   the muscle; heartbeat 75 → 120; `FIBRE_LIMIT` 2 cells per fibre in the sprint, `fibreOpen`), the model at the end `BODY_MODEL`), `breath.ts`
   (Oyun Aşaması 6: the air sacs along the lung part (`createAlveoli`, never straight up or down; Oyun Aşaması 7: `createSpots(heart, 'lung' | 'body')`
@@ -79,7 +83,9 @@ Reply in the language the teacher writes in (usually Turkish).
   camera, the ring on the air sac to go to, `BreathDriver` (fills "Tara"/"Yükle" there), `GasPuffs` (oxygen dots into the blood, grey
   carbon dioxide dots into the air sac, the other way in the muscle); `HeartCells` puts every loaded red cell in front of Menti and makes it bright red,
   or dark red when it gives its oxygen), `Muscle.tsx` (Oyun Aşaması 7: bundles of three striped muscle fibres with nuclei and a capillary wound
-  round them, contracting with the runner's steps, faster in the sprint; ring on the fibre to go to; a fibre that had its 2 cells dims),
+  round them, contracting with the runner's steps, faster in the sprint; ring on the fibre to go to; a fibre that had its 2 cells dims).
+  Oyun Aşaması 8: `HeartPlayer` takes `spots` per place and follows `runtime.breath.place`; `HeartWalls signs={false}` in Tam Tur;
+  `src/ui/TourMap.tsx` (`TourMap` SVG of both loops, `MapBuilder` window, `MapKey`; the HUD's `MiniMap` lights the places Menti passed),
   `MentiCapsule.tsx` (Menti in a glass capsule, hands on a control handle; the diver Menti 2 of Oyun Aşaması 2 is in git history,
   tag `backup/before-oyun-3`), `GameCanvas.tsx` also reports a lost graphics context, `Player.tsx` (movement, intro camera swing, chase camera, lights from the look).
 - `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen with one card
@@ -144,7 +150,15 @@ Reply in the language the teacher writes in (usually Turkish).
   goes "az" → "normal" (Dokuda gaz alışverişi), 5) the runner sprints: heartbeat 120, 60 seconds (counted only in the muscle), 5 cells, at most
   2 per fibre (Egzersizde dolaşım). Time out = "Süre bitti, kas yoruldu. Tekrar dene": the clock and the count start again, nothing is erased.
   End screen: model of the systemic circulation (`BodyModel`). Same saved key and shape (mission key `11-biyoloji/kas-acil-durumu`).
-  Backup tag `backup/before-oyun-7` (local only).
+  Backup tag `backup/before-oyun-7` (local only); merged into `main` (PR #9), deployed, tested on the tablet and approved by the teacher.
+- Oyun Aşaması 8 (plan, the five card texts, hidden signposts (1A) and the map built by the student (2A) approved 26 Dec 2026; sample
+  pictures and the map with 10 stops instead of the planned 8 approved the same day): mission 5 "Tam Tur: Kan vücutta nasıl tam bir tur
+  atar?" (BİY.11.2.6), the last mission of the Biology world. Menti starts in the vena cava, no signposts (Menti only asks "Kan buradan
+  nereye gider?" in each room; wrong exits explain why): 1) "Yükle" 3 cells in the lungs (Küçük dolaşım), 2) into the left ventricle
+  (Sol karıncık duvarı), 3) "Bırak" 3 cells in the leg muscle (Büyük dolaşım), 4) back into the right atrium (Ana toplardamarlar),
+  5) the map window: the student taps the 9 stops after the right atrium in order, a wrong tap shows the next stop's hint
+  (Dolaşım ve homeostazi). A small map in the mission box lights the places passed (not saved). End screen shows the student's map.
+  Same saved key and shape (mission key `11-biyoloji/tam-tur`). Backup tag `backup/before-oyun-8` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves; the design document adds 6 Nefes Teslimatı, then 7 Kas Acil Durumu
   (leg muscle capillaries, oxygen for the working muscle) and 8 Tam Tur (a full loop without guide, the map of both circulations),
