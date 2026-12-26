@@ -10,11 +10,12 @@ import { createVessel } from '../game/vessel';
 import { createFlowLine, createHeart, type HeartEvent } from '../game/heart';
 import { HeartCells, HeartWalls } from './Heart';
 import { HeartPlayer } from './HeartPlayer';
-import { Alveoli, alveolusCentres, BreathDriver, GasPuffs, type BreathEvent } from './Lungs';
-import { createAlveoli } from '../game/breath';
+import { Alveoli, alveolusCentres, BreathDriver, GasPuffs, spotDirections, type BreathEvent } from './Lungs';
+import { createSpots } from '../game/breath';
+import { FIBRE_OUT, MuscleFibres } from './Muscle';
 import { Platelets, RedCells, Specks, WhiteCells } from './BloodCells';
 import { ScanDriver, TargetMarker } from './Mission3D';
-import type { TargetKind } from '../game/mission';
+import type { HeartStart, TargetKind } from '../game/mission';
 import { Player } from './Player';
 import { Vessel } from './Vessel';
 
@@ -62,39 +63,46 @@ function VesselWorld({ quality, onScanned }: { quality: Quality; onScanned: (kin
   );
 }
 
-/** The heart of Dört Oda (Oyun Aşaması 5) and Nefes Teslimatı (Oyun Aşaması 6: with the air sacs in the lungs). */
+/**
+ * The heart of Dört Oda (Oyun Aşaması 5), Nefes Teslimatı (Oyun Aşaması 6: with the air sacs in the lungs)
+ * and Kas Acil Durumu (Oyun Aşaması 7: with the muscle fibres in the leg muscle's capillaries).
+ */
 function HeartWorld({
   quality,
   onHeartEvent,
   breath,
+  muscle,
   start,
   onBreath,
 }: {
   quality: Quality;
   onHeartEvent: (e: HeartEvent) => void;
   breath: boolean;
-  start: 'vena-cava' | 'sag-karincik';
+  muscle: boolean;
+  start: HeartStart;
   onBreath: (e: BreathEvent) => void;
 }) {
   const heart = useMemo(createHeart, []);
   const line = useMemo(() => createFlowLine(heart), [heart]);
-  const alveoli = useMemo(() => (breath ? createAlveoli(heart) : undefined), [heart, breath]);
-  const centres = useMemo(() => (alveoli ? alveolusCentres(heart, alveoli) : []), [heart, alveoli]);
-  const angles = useMemo(() => alveoli?.map((a) => a.angle), [alveoli]);
+  const place = muscle ? 'body' : 'lung';
+  const spots = useMemo(() => (breath || muscle ? createSpots(heart, place) : undefined), [heart, breath, muscle, place]);
+  const centres = useMemo(() => (spots ? alveolusCentres(heart, spots, place, muscle ? FIBRE_OUT : undefined) : []), [heart, spots, place, muscle]);
+  const directions = useMemo(() => (spots && muscle ? spotDirections(heart, spots, place) : []), [heart, spots, place, muscle]);
+  const angles = useMemo(() => spots?.map((a) => a.angle), [spots]);
   const q = QUALITY_SETTINGS[quality];
   const cells = Math.round(q.redCells * 0.6);
   return (
     <>
-      <HeartWalls heart={heart} perUnit={q.tubeSegments / 300} radial={q.radialSegments} />
-      <HeartCells key={`heart-cells-${cells}`} line={line} count={cells} alveolusAngles={angles} />
-      {alveoli && (
+      <HeartWalls heart={heart} perUnit={q.tubeSegments / 300} radial={q.radialSegments} muscle={muscle} />
+      <HeartCells key={`heart-cells-${cells}`} line={line} count={cells} alveolusAngles={angles} release={muscle} />
+      {spots && (
         <>
-          <Alveoli centres={centres} />
-          <GasPuffs centres={centres} />
+          {muscle ? <MuscleFibres centres={centres} directions={directions} /> : <Alveoli centres={centres} />}
+          <GasPuffs centres={centres} toWall={muscle} />
           <BreathDriver onBreath={onBreath} />
         </>
       )}
-      <HeartPlayer heart={heart} line={line} look={LOOK} onBeat={(s) => gameAudio.beat(s)} onEvent={onHeartEvent} start={start} alveoli={alveoli} />
+      <HeartPlayer heart={heart} line={line} look={LOOK} onBeat={(s) => gameAudio.beat(s)} onEvent={onHeartEvent} start={start} alveoli={spots} place={place} />
     </>
   );
 }
@@ -106,6 +114,7 @@ export default function GameCanvas({
   onScanned,
   onHeartEvent,
   breath = false,
+  muscle = false,
   start = 'vena-cava',
   onBreath = () => {},
 }: {
@@ -115,7 +124,8 @@ export default function GameCanvas({
   onScanned: (kind: TargetKind) => void;
   onHeartEvent: (e: HeartEvent) => void;
   breath?: boolean;
-  start?: 'vena-cava' | 'sag-karincik';
+  muscle?: boolean;
+  start?: HeartStart;
   onBreath?: (e: BreathEvent) => void;
 }) {
   const q = QUALITY_SETTINGS[quality];
@@ -136,7 +146,7 @@ export default function GameCanvas({
       <ContextWatch onLost={onLost} />
       <ambientLight color="#ff9a9a" intensity={LOOK.lights.ambient} />
       <hemisphereLight args={['#ff8f7a', '#2a0006', LOOK.lights.hemisphere]} />
-      {scene === 'heart' ? <HeartWorld quality={quality} onHeartEvent={onHeartEvent} breath={breath} start={start} onBreath={onBreath} /> : <VesselWorld quality={quality} onScanned={onScanned} />}
+      {scene === 'heart' ? <HeartWorld quality={quality} onHeartEvent={onHeartEvent} breath={breath} muscle={muscle} start={start} onBreath={onBreath} /> : <VesselWorld quality={quality} onScanned={onScanned} />}
       <Probe />
       {q.bloom && (
         <EffectComposer multisampling={0}>

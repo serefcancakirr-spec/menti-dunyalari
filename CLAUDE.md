@@ -36,11 +36,12 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after the Oyun Aşaması 6 fix (see-through cells): logic 71/71, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 7: logic 78/78, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
   holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes);
   oyun6-test plays "Nefes Teslimatı" (steers to the marked air sac by `data-alv-dx/dy`, holds E / R there when `data-alv-in` is true) and
-  checks the layout of the runner's step with progress put in storage before the page opens.
+  checks the layout of the runner's step with progress put in storage before the page opens; oyun7-test plays "Kas Acil Durumu" the same way
+  (E / R next to the marked muscle fibre; `data-fibre-most` = most cells given to one fibre in the sprint) and checks the sprint step's layout.
   The browser tests pick a mission's button inside its card (`[data-testid=mission-ilk-damla] [data-testid=button-start]`). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
@@ -52,9 +53,12 @@ Reply in the language the teacher writes in (usually Turkish).
   step up from medium at 50+ fps since Oyun Aşaması 2), `fps.ts` (smoothness meter), `joystick.ts`, `avoid.ts` (cells make way for the capsule
   and keep the camera's view clear), `fade.ts` (cells between the camera and Menti become see-through, `cellOpacity` by depth), `looks.ts` (the vessel's only look A "Derin kırmızı", blinking), `worlds.ts` (grades, subjects, game types,
   the 21 worlds, which are open, addresses `?sinif=11` / `?dunya=11-biyoloji`), `problem.ts` (messages when the 3D part stops),
-  `mission.ts` (missions "İlk Damla", "Dört Oda" and "Nefes Teslimatı": steps and goals, archive card texts approved by the teacher,
-  outcomes BİY.11.2.6 / BİY.11.2.7, scanning rules, Menti's notes `HEART_NOTES` and `BREATH_NOTES`, `evidenceFound`), `breath.ts`
-  (Oyun Aşaması 6: the air sacs along the lung part (`createAlveoli`, never straight up or down), the air sac to go to
+  `mission.ts` (missions "İlk Damla", "Dört Oda", "Nefes Teslimatı" and "Kas Acil Durumu": steps and goals, archive card texts approved by the teacher,
+  outcomes BİY.11.2.6 / BİY.11.2.7, scanning rules, Menti's notes `HEART_NOTES`, `BREATH_NOTES` and `MUSCLE_NOTES`, `evidenceFound`, `isSprint`), `muscle.ts`
+  (Oyun Aşaması 7: the muscle's oxygen "az / normal" (`muscleLevel`, `muscleAfterRelease`), the sprint (`SPRINT_SECONDS` 60, counted only in
+  the muscle; heartbeat 75 → 120; `FIBRE_LIMIT` 2 cells per fibre in the sprint, `fibreOpen`), the model at the end `BODY_MODEL`), `breath.ts`
+  (Oyun Aşaması 6: the air sacs along the lung part (`createAlveoli`, never straight up or down; Oyun Aşaması 7: `createSpots(heart, 'lung' | 'body')`
+  also places the muscle fibres in the body part of the aorta loop, `gasTube`, `gasZone`), the air sac to go to
   (`nearestAlveolus`, `LOAD_RANGE`), "Yükle" (`LOAD_SECONDS` per cell), slower swimming in the lung capillaries (`LUNG_SLOW`, `LOAD_SLOW`),
   Menti's meter (`co2Of`, `levelOf`: only "az / normal / çok", never numbers; the runner's extra carbon dioxide `RUNNER_EXTRA`,
   breathing faster while it is "çok"), the three observations of the evidence notebook `EVIDENCE`; imports only types from heart.ts so the
@@ -73,7 +77,9 @@ Reply in the language the teacher writes in (usually Turkish).
   `HeartPlayer.tsx` (movement, camera and lights in the heart; reports events: enter, pass, wait, wrong, wall, zone; start place per mission;
   in Nefes Teslimatı the nearest air sac and the slower lungs), `Lungs.tsx` (Oyun Aşaması 6: breathing air sacs with a rim, fading near the
   camera, the ring on the air sac to go to, `BreathDriver` (fills "Tara"/"Yükle" there), `GasPuffs` (oxygen dots into the blood, grey
-  carbon dioxide dots into the air sac); `HeartCells` puts every loaded red cell in front of Menti and makes it bright red),
+  carbon dioxide dots into the air sac, the other way in the muscle); `HeartCells` puts every loaded red cell in front of Menti and makes it bright red,
+  or dark red when it gives its oxygen), `Muscle.tsx` (Oyun Aşaması 7: bundles of three striped muscle fibres with nuclei and a capillary wound
+  round them, contracting with the runner's steps, faster in the sprint; ring on the fibre to go to; a fibre that had its 2 cells dims),
   `MentiCapsule.tsx` (Menti in a glass capsule, hands on a control handle; the diver Menti 2 of Oyun Aşaması 2 is in git history,
   tag `backup/before-oyun-3`), `GameCanvas.tsx` also reports a lost graphics context, `Player.tsx` (movement, intro camera swing, chase camera, lights from the look).
 - `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen with one card
@@ -129,7 +135,16 @@ Reply in the language the teacher writes in (usually Turkish).
 - Oyun Aşaması 6 fix (feedback the teacher passed on: "the blood cells fill the screen as they come up to it, they could be more
   transparent"; before/after picture approved 23 Dec 2026): cells between the camera and Menti fade the closer they come (down to 25%,
   never invisible), in all three missions and for every cell kind; Menti and the cells around and ahead of it stay solid.
-  New logic test `fade.test.ts`. Backup tag `backup/before-oyun-6-duzeltme` (local only).
+  New logic test `fade.test.ts`. Backup tag `backup/before-oyun-6-duzeltme` (local only); merged into `main` (PR #8), deployed.
+- Oyun Aşaması 7 (teacher chose A = finish Biology; plan, the five card texts, 60 s sprint, no penalty and the model screen approved
+  25 Dec 2026; after the sample pictures the teacher chose at most 2 red cells per fibre in the sprint and asked for more detailed fibres):
+  mission 4 "Kas Acil Durumu: Çalışan kas oksijeni nasıl alır?" (BİY.11.2.6). Menti starts in the pulmonary vein: 1) into the left atrium
+  (Akciğer toplardamarı), 2) through the aortic valve (Aort), 3) "Tara" at a marked muscle fibre in the leg muscle capillaries (Kılcal damar),
+  4) "Bırak" next to the fibres: 5 red cells turn dark red, oxygen dots go into the muscle, carbon dioxide into the blood, the muscle's oxygen
+  goes "az" → "normal" (Dokuda gaz alışverişi), 5) the runner sprints: heartbeat 120, 60 seconds (counted only in the muscle), 5 cells, at most
+  2 per fibre (Egzersizde dolaşım). Time out = "Süre bitti, kas yoruldu. Tekrar dene": the clock and the count start again, nothing is erased.
+  End screen: model of the systemic circulation (`BodyModel`). Same saved key and shape (mission key `11-biyoloji/kas-acil-durumu`).
+  Backup tag `backup/before-oyun-7` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves; the design document adds 6 Nefes Teslimatı, then 7 Kas Acil Durumu
   (leg muscle capillaries, oxygen for the working muscle) and 8 Tam Tur (a full loop without guide, the map of both circulations),

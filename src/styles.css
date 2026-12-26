@@ -370,6 +370,22 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .evidence li.is-locked { color: var(--muted); opacity: 0.7; }
 .evidence-lead { margin: 0; color: var(--muted); line-height: 1.45; }
 .done-evidence { display: grid; gap: 6px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.22); }
+/* Oyun Aşaması 7: "Bırak" (light blue: oxygen leaves the cell), the sprint's clock and the model at the end */
+.scan.load.release { border-color: rgba(127, 214, 255, 0.5); background: rgba(4, 26, 40, 0.55); }
+.scan.load.release .scan-ring { background: conic-gradient(#7fd6ff calc(var(--scan) * 360deg), rgba(255, 255, 255, 0.08) 0); }
+.scan.load.release.is-ready { border-color: #7fd6ff; box-shadow: 0 0 24px rgba(127, 214, 255, 0.55); background: rgba(6, 46, 70, 0.72); }
+.meter-time { font-weight: 700; color: #ffffff; }
+.meter-time.is-low { color: #ffd479; }
+.done-model { display: grid; gap: 8px; text-align: left; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--line); background: rgba(0, 0, 0, 0.22); }
+.model-way { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; }
+.model-step { display: grid; grid-template-columns: 18px 1fr; column-gap: 8px; align-items: center; position: relative; }
+.model-step + .model-step::before { content: '↓'; position: absolute; left: 3px; top: -13px; font-size: 0.7rem; color: var(--muted); }
+.model-step + .model-step { margin-top: 8px; }
+.model-name { font-weight: 700; }
+.model-note { grid-column: 2; color: var(--muted); font-size: 0.86rem; line-height: 1.4; }
+.model-blood { display: inline-block; width: 16px; height: 16px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.35); vertical-align: -3px; }
+.model-key { margin: 0; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; color: var(--muted); font-size: 0.86rem; }
+.model-key .model-blood { margin-left: 4px; }
 @media (max-width: 560px) {
   .meter { font-size: 0.74rem; }
   .meter-row { grid-template-columns: 6.6em 1fr 3.2em; gap: 4px; }

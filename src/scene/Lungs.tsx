@@ -8,22 +8,33 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { AdditiveBlending, BackSide, Color, InstancedMesh, Matrix4, Quaternion, Vector3, type Group, type Mesh, type MeshBasicMaterial, type MeshStandardMaterial } from 'three';
-import { ALVEOLUS_OUT, ALVEOLUS_RADIUS, breathFill, breathSeconds, co2Of, loadProgress, lungTube, type Alveolus } from '../game/breath';
+import { ALVEOLUS_OUT, ALVEOLUS_RADIUS, breathFill, breathSeconds, co2Of, gasTube, loadProgress, type Alveolus, type GasPlace } from '../game/breath';
+import { sprintTimeLeft } from '../game/muscle';
 import { makeTubeFrame, tubeFrameAt, type Heart } from '../game/heart';
 import { scanProgress } from '../game/mission';
 import { input, loading, runtime } from '../game/runtime';
 import { makeWallTexture } from './wall-texture';
 
-/** The air sacs' centres in the 3D world. */
-export function alveolusCentres(heart: Heart, alveoli: Alveolus[]): Vector3[] {
-  const tube = lungTube(heart);
+/** The air sacs' centres in the 3D world (Oyun Aşaması 7: or the muscle fibres', `out` from the tube's centre line). */
+export function alveolusCentres(heart: Heart, alveoli: Alveolus[], place: GasPlace = 'lung', out = ALVEOLUS_OUT): Vector3[] {
+  const tube = gasTube(heart, place);
   const f = makeTubeFrame();
   return alveoli.map((a) => {
     tubeFrameAt(tube, a.s, f);
     return f.point
       .clone()
-      .addScaledVector(f.right, Math.cos(a.angle) * ALVEOLUS_OUT)
-      .addScaledVector(f.up, Math.sin(a.angle) * ALVEOLUS_OUT);
+      .addScaledVector(f.right, Math.cos(a.angle) * out)
+      .addScaledVector(f.up, Math.sin(a.angle) * out);
+  });
+}
+
+/** The way along the tube at each place (the muscle fibres lie along it). */
+export function spotDirections(heart: Heart, spots: Alveolus[], place: GasPlace): Vector3[] {
+  const tube = gasTube(heart, place);
+  const f = makeTubeFrame();
+  return spots.map((a) => {
+    tubeFrameAt(tube, a.s, f);
+    return f.forward.clone();
   });
 }
 
@@ -131,7 +142,7 @@ export function Alveoli({ centres }: { centres: Vector3[] }) {
   );
 }
 
-export type BreathEvent = { type: 'scanned' } | { type: 'loaded' };
+export type BreathEvent = { type: 'scanned' } | { type: 'loaded' } | { type: 'timeout' };
 
 /** Fills "Tara" or "Yükle" next to the air sac; tells the app when a scan or a load is finished. */
 export function BreathDriver({ onBreath }: { onBreath: (e: BreathEvent) => void }) {
@@ -145,6 +156,15 @@ export function BreathDriver({ onBreath }: { onBreath: (e: BreathEvent) => void 
       return;
     }
     if (runtime.paused) return;
+    // Kas Acil Durumu: the sprint's clock runs while Menti is in the muscle's capillaries
+    if (b.timed) {
+      b.timeLeft = sprintTimeLeft(b.timeLeft, Math.min(delta, 0.05), runtime.heart.zone === 'body');
+      if (b.timeLeft <= 0) {
+        b.timed = false;
+        onBreath({ type: 'timeout' });
+        return;
+      }
+    }
     if (b.want === 'scan') {
       runtime.scan = scanProgress(runtime.scan, (input.scanTouch || input.scanKey) && ready, delta);
       if (runtime.scan >= 1) {
@@ -156,6 +176,8 @@ export function BreathDriver({ onBreath }: { onBreath: (e: BreathEvent) => void 
     b.progress = loadProgress(b.progress, loading() && ready, delta);
     if (b.progress >= 1) {
       b.progress = 0;
+      // Kas Acil Durumu: count the cells each fibre had in the sprint
+      if (b.timed && b.near >= 0) b.used[b.near] = (b.used[b.near] ?? 0) + 1;
       b.loads++;
       onBreath({ type: 'loaded' });
     }
@@ -169,8 +191,11 @@ const PUFF_SECONDS = 0.9;
 const O2_COLOUR = new Color('#e6fbff');
 const CO2_COLOUR = new Color('#8d86a8');
 
-/** The gas dots of a load: oxygen from the air sac to the red blood cell, carbon dioxide the other way. */
-export function GasPuffs({ centres }: { centres: Vector3[] }) {
+/**
+ * The gas dots of a load: oxygen from the air sac to the red blood cell, carbon dioxide the other way.
+ * Oyun Aşaması 7 (`toWall`): in the muscle the other way round: oxygen from the cell to the muscle fibre.
+ */
+export function GasPuffs({ centres, toWall = false }: { centres: Vector3[]; toWall?: boolean }) {
   const count = O2_DOTS + CO2_DOTS;
   const mesh = useRef<InstancedMesh>(null);
   const state = useRef({ loads: runtime.breath.loads, t: -1, from: new Vector3(), to: new Vector3() });
@@ -212,8 +237,9 @@ export function GasPuffs({ centres }: { centres: Vector3[] }) {
       const o2 = i < O2_DOTS;
       const u = Math.min(1, Math.max(0, (k - sd.d) / (1 - sd.d)));
       const e = u * u * (3 - 2 * u);
-      // oxygen: air sac → blood; carbon dioxide: blood → air sac; a little wave on the way
-      tmp.p.lerpVectors(o2 ? st.from : st.to, o2 ? st.to : st.from, e);
+      // oxygen: air sac → blood; carbon dioxide: blood → air sac (in the muscle the other way round); a little wave on the way
+      const fromWall = o2 !== toWall;
+      tmp.p.lerpVectors(fromWall ? st.from : st.to, fromWall ? st.to : st.from, e);
       const wave = Math.sin(e * Math.PI) * sd.r;
       tmp.p.addScaledVector(tmp.side, Math.cos(sd.a) * wave).addScaledVector(tmp.up, Math.sin(sd.a) * wave);
       const size = u <= 0 || u >= 1 ? 0 : (o2 ? 0.13 : 0.11) * Math.sin(Math.PI * Math.min(1, u * 1.2));

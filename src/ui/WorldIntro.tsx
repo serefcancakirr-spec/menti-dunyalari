@@ -88,13 +88,13 @@ export function WorldIntro({
 
           <div className="title-help">
             <p>
-              <strong>Oyun Aşaması 6.</strong> Görev 1'de Menti'yi hücrelere yaklaştır ve "Tara"yı basılı tut. Görev 2'de kalbin
-              odalarında tabelalara bak ve kanın doğru yolunu bul. Görev 3'te akciğerdeki hava keseciklerinin yanında "Yükle"yi
-              basılı tut. Her görev Menti Arşivi'ne kart ekler.
+              <strong>Oyun Aşaması 7.</strong> Görev 1'de Menti'yi hücrelere yaklaştır ve "Tara"yı basılı tut. Görev 2'de kalbin
+              odalarında tabelalara bak ve kanın doğru yolunu bul. Görev 3'te akciğerdeki hava keseciklerinin yanında "Yükle"yi,
+              Görev 4'te bacak kasındaki kas liflerinin yanında "Bırak"ı basılı tut. Her görev Menti Arşivi'ne kart ekler.
             </p>
             <ul>
-              <li>Soldaki kolla yön ver. Sağda "Hızlan" ile hızlan; gerekince "Tara"yı veya "Yükle"yi basılı tut.</li>
-              <li>Klavye: ok tuşları veya W A S D, tarama için E, yükleme için R, hızlanmak için boşluk tuşu.</li>
+              <li>Soldaki kolla yön ver. Sağda "Hızlan" ile hızlan; gerekince "Tara"yı, "Yükle"yi veya "Bırak"ı basılı tut.</li>
+              <li>Klavye: ok tuşları veya W A S D, tarama için E, yükleme ve bırakma için R, hızlanmak için boşluk tuşu.</li>
               <li>Sağ üstteki "Akıcılık" sayısı, oyunun bu cihazda ne kadar akıcı çalıştığını gösterir.</li>
             </ul>
           </div>

@@ -69,7 +69,7 @@ async function startGame(page) {
   // ---------- before playing ----------
   await page.goto(URL + '?sinif=11');
   await page.waitForSelector('[data-testid=hub-screen]');
-  check('worlds screen: Biology shows "3 görev · 0 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('3 görev · 0 tamamlandı'));
+  check('worlds screen: Biology shows "4 görev · 0 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('4 görev · 0 tamamlandı'));
   await page.click('[data-testid=world-11-biyoloji]');
   const card = await page.textContent('[data-testid=mission-ilk-damla]');
   check('world start screen: mission 1 "İlk Damla: Kanın içinde ne var?", new', card.includes('Görev 1') && card.includes('İlk Damla: Kanın içinde ne var?') && card.includes('Yeni görev'));
@@ -145,7 +145,7 @@ async function startGame(page) {
 
   // ---------- after a refresh ----------
   await page.goto(URL + '?sinif=11');
-  check('after a refresh the worlds screen shows "1 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('3 görev · 1 tamamlandı'));
+  check('after a refresh the worlds screen shows "1 tamamlandı"', (await page.textContent('[data-testid=world-11-biyoloji]')).includes('4 görev · 1 tamamlandı'));
   await page.click('[data-testid=world-11-biyoloji]');
   check('start screen: "Tamamlandı", "Görevi yeniden oyna", archive 4/4', (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=mission-status]')) === 'Tamamlandı' && (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=button-start]')) === 'Görevi yeniden oyna' && (await page.textContent('[data-testid=mission-ilk-damla] [data-testid=intro-archive] summary')).includes('4/4'));
   await page.click('[data-testid=mission-ilk-damla] [data-testid=intro-archive] summary');

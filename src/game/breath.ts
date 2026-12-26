@@ -34,19 +34,34 @@ export const LOAD_SLOW = 0.12;
 /** Space between two air sacs along the lungs. */
 const ALVEOLUS_STEP = 3.1;
 
-export function lungTube(heart: Heart): Tube {
-  return heart.pieces.find((p): p is Tube => p.kind === 'tube' && p.zones.some((z) => z.kind === 'lung'))!;
+/**
+ * Oyun Aşaması 7: the same places on the wall are used in the leg muscle's capillaries (the body part of
+ * the aorta's loop): there they are muscle fibres, and Menti gives the oxygen away ("Bırak").
+ */
+export type GasPlace = 'lung' | 'body';
+
+/** The tube with the lung part (or the body part). */
+export function gasTube(heart: Heart, place: GasPlace): Tube {
+  return heart.pieces.find((p): p is Tube => p.kind === 'tube' && p.zones.some((z) => z.kind === place))!;
 }
 
-export function lungZone(t: Tube): { from: number; to: number } {
-  const z = t.zones.find((x) => x.kind === 'lung')!;
+export function gasZone(t: Tube, place: GasPlace): { from: number; to: number } {
+  const z = t.zones.find((x) => x.kind === place)!;
   return { from: z.from, to: Math.min(z.to, t.length) };
 }
 
+export const lungTube = (heart: Heart): Tube => gasTube(heart, 'lung');
+export const lungZone = (t: Tube): { from: number; to: number } => gasZone(t, 'lung');
+
 /** Air sacs all along the lung part, taking turns around the wall (never two in the same place). */
 export function createAlveoli(heart: Heart): Alveolus[] {
-  const t = lungTube(heart);
-  const { from, to } = lungZone(t);
+  return createSpots(heart, 'lung');
+}
+
+/** Places on the wall all along the lung part (air sacs) or the body part (muscle fibres). */
+export function createSpots(heart: Heart, place: GasPlace): Alveolus[] {
+  const t = gasTube(heart, place);
+  const { from, to } = gasZone(t, place);
   const out: Alveolus[] = [];
   // taking turns right and left, never straight up or down (the camera is behind and above Menti)
   const turns = [15, 165, 210, 330, 45, 135, 225, 315];
@@ -70,10 +85,13 @@ export interface NearAlveolus {
 /**
  * The air sac Menti should go to: the closest one that is not behind Menti yet (one just passed still
  * counts while it is in range). Null when Menti is not in the lungs or none is left ahead.
+ * `open` = may this place still be used (Kas Acil Durumu: a fibre takes at most FIBRE_LIMIT cells in the sprint).
  */
-export function nearestAlveolus(alveoli: Alveolus[], s: number, x: number, y: number): NearAlveolus | null {
+export function nearestAlveolus(alveoli: Alveolus[], s: number, x: number, y: number, open: (index: number) => boolean = () => true): NearAlveolus | null {
   let best: NearAlveolus | null = null;
   alveoli.forEach((a, index) => {
+    // Oyun Aşaması 7: in the sprint a muscle fibre that has had its red blood cells is skipped
+    if (!open(index)) return;
     const along = a.s - s;
     const dx = a.x - x;
     const dy = a.y - y;
