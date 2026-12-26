@@ -12,6 +12,8 @@ import { BoostButton, Stick } from './Stick';
 import { LoadButton, ScanButton } from './MissionUI';
 import { breathingFast, co2Of, levelOf } from '../game/breath';
 import { muscleLevel, secondsShown } from '../game/muscle';
+import { stopAt, type StopId } from '../game/tour';
+import { TourMap } from './TourMap';
 import { MentiArt } from '../menti/menti-art';
 
 /** What the mission box shows (Oyun Aşaması 4). */
@@ -34,6 +36,10 @@ export interface MissionView {
   breath?: { evidence: number; total: number };
   /** Oyun Aşaması 7: Kas Acil Durumu (the muscle's meter; the third button is "Bırak"). */
   muscle?: boolean;
+  /** The third button gives oxygen away ("Bırak", in the muscle) instead of loading it ("Yükle"). */
+  release?: boolean;
+  /** Oyun Aşaması 8: Tam Tur (the small circulation map lights up the places Menti has been). */
+  tour?: boolean;
 }
 
 const TICK_MS = 250;
@@ -143,6 +149,7 @@ export function Hud({
             </div>
           )}
           {mission.breath && <BreathMeter oxygen={stats.oxygen} co2={stats.co2} />}
+          {mission.tour && <MiniMap piece={stats.piece} zone={stats.zone} />}
           {mission.muscle && <MuscleMeter muscle={stats.muscle} fast={stats.bpm > 100} timed={stats.timed} left={stats.timeLeft} />}
           <div className="hud-where">Mikro Dünya · {mission.place}</div>
         </div>
@@ -223,7 +230,7 @@ export function Hud({
       <div className="controls">
         <Stick />
         {mission.scanning && <ScanButton />}
-        {mission.loading && <LoadButton release={mission.muscle} />}
+        {mission.loading && <LoadButton release={mission.release ?? mission.muscle} />}
         <BoostButton />
       </div>
 
@@ -335,6 +342,23 @@ function MuscleMeter({ muscle, fast, timed, left }: { muscle: number; fast: bool
           Süre: {secondsShown(left)} sn
         </div>
       )}
+    </div>
+  );
+}
+
+/**
+ * Oyun Aşaması 8: the small circulation map in Tam Tur: every place Menti has been lights up (in this mission's
+ * play only, nothing is saved); a ring shows where Menti is.
+ */
+function MiniMap({ piece, zone }: { piece: string; zone: string }) {
+  const [seen, setSeen] = useState<StopId[]>([]);
+  const here = stopAt(piece, zone);
+  useEffect(() => {
+    if (here && !seen.includes(here)) setSeen((s) => (s.includes(here) ? s : [...s, here]));
+  }, [here, seen]);
+  return (
+    <div className="minimap" data-testid="hud-minimap">
+      <TourMap lit={seen} here={here} small />
     </div>
   );
 }

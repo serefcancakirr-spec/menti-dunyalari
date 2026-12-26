@@ -88,9 +88,10 @@ export function WorldIntro({
 
           <div className="title-help">
             <p>
-              <strong>Oyun Aşaması 7.</strong> Görev 1'de Menti'yi hücrelere yaklaştır ve "Tara"yı basılı tut. Görev 2'de kalbin
+              <strong>Oyun Aşaması 8.</strong> Görev 1'de Menti'yi hücrelere yaklaştır ve "Tara"yı basılı tut. Görev 2'de kalbin
               odalarında tabelalara bak ve kanın doğru yolunu bul. Görev 3'te akciğerdeki hava keseciklerinin yanında "Yükle"yi,
-              Görev 4'te bacak kasındaki kas liflerinin yanında "Bırak"ı basılı tut. Her görev Menti Arşivi'ne kart ekler.
+              Görev 4'te bacak kasındaki kas liflerinin yanında "Bırak"ı basılı tut. Görev 5'te tabela yok: kanın bütün yolunu
+              kendin bul, sonunda dolaşım haritasını kur. Her görev Menti Arşivi'ne kart ekler.
             </p>
             <ul>
               <li>Soldaki kolla yön ver. Sağda "Hızlan" ile hızlan; gerekince "Tara"yı, "Yükle"yi veya "Bırak"ı basılı tut.</li>
