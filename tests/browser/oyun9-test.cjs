@@ -74,7 +74,9 @@ async function card(page) {
   s = await lab(page);
   check('a prediction chosen with the keyboard: the measure phase', s.phase === 'measure' && (await text(page, '[data-testid=lab-predicted]')).includes('En geniş yüzüyle'));
   check('three set-ups to measure, the notebook empty', (await page.locator('[data-testid^=button-setup-]').count()) === 3 && (await text(page, '[data-testid=lab-notebook]')).includes('Henüz ölçüm yok'));
+  check('Menti waits and points at the tray (mood idle)', (await lab(page)).mood === 'idle');
   await page.click('[data-testid=button-measure]');
+  check('while measuring, Menti watches the tray (mood watch)', (await lab(page)).mood === 'watch');
   await idle(page);
   check('one measurement: the set-up is ticked and cannot be measured again; "2 ölçüm kaldı"', (await page.isDisabled('[data-testid=button-setup-genis]')) && (await text(page, '[data-testid=button-setup-genis]')).startsWith('✓') && (await text(page, '[data-testid=lab-note]')).includes('2 ölçüm kaldı'));
   const cells = await page.$$eval('[data-testid=notebook-genis] > *', (cs) => cs.map((x) => x.textContent.trim()).join('|'));
@@ -87,7 +89,7 @@ async function card(page) {
   await page.click('[data-testid=button-conclude-0]');
   check('a wrong conclusion: crossed out, Menti explains with the measurements, nothing saved', (await page.isDisabled('[data-testid=button-conclude-0]')) && (await text(page, '[data-testid=lab-feedback]')).includes('kuvvet sütunu hiç değişmedi') && (await savedJson(page)) === null);
   await page.click('[data-testid=button-conclude-1]');
-  check('the right conclusion: "Evet!"', (await text(page, '[data-testid=lab-feedback]')).includes('Evet!'));
+  check('the right conclusion: "Evet!", Menti cheers (mood happy)', (await text(page, '[data-testid=lab-feedback]')).includes('Evet!') && (await lab(page)).mood === 'happy');
   let c = await card(page);
   check('the card "Yüzey alanı"', c.id === 'yuzey-alani' && c.text.includes('Kar ayakkabıları') && c.text.includes('yeni kart 1/4'), JSON.stringify(c.id));
   let saved = await savedJson(page);

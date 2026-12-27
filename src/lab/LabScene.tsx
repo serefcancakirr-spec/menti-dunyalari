@@ -18,7 +18,7 @@ import {
   SRGBColorSpace,
 } from 'three';
 import { FACES, NAIL_LENGTH, sinkOf, type Setup } from '../game/lab';
-import { Arm, M, MentiHead3D, Part } from '../scene/menti-parts';
+import { LabMenti, type LabMood } from './LabMenti';
 import { runtime } from '../game/runtime';
 
 export interface Slot {
@@ -416,57 +416,6 @@ function Room({ board }: { board: string[] }) {
 }
 
 /** Menti in a white lab coat with safety goggles, behind the bench on the right, looking at the tray. */
-function LabMenti() {
-  const head = useRef<Group>(null);
-  const arm = useRef<Group>(null);
-  useFrame(() => {
-    const t = runtime.time;
-    if (head.current) {
-      head.current.rotation.y = -0.45 + Math.sin(t * 0.6) * 0.08;
-      head.current.rotation.x = 0.12;
-      head.current.position.y = 1.05 + Math.sin(t * 1.8) * 0.012;
-    }
-    if (arm.current) arm.current.rotation.z = 1.05 + Math.sin(t * 1.4) * 0.06;
-  });
-  return (
-    <group position={[5.1, 0.15, -2.3]} rotation={[0, -0.45, 0]} scale={[2.3, 2.3, 2.3]}>
-      {/* coat (body), collar and buttons */}
-      <Part color="#f7fafb" position={[0, 0.25, 0]} scale={[0.42, 0.5, 0.33]} />
-      <Part color="#dce8ee" line={false} position={[0, 0.66, 0.06]} scale={[0.3, 0.08, 0.24]} />
-      {[0.42, 0.24, 0.06].map((y) => (
-        <mesh key={y} position={[0, y, 0.325]}>
-          <sphereGeometry args={[0.025, 10, 8]} />
-          <meshStandardMaterial color="#6d8796" />
-        </mesh>
-      ))}
-      {/* right arm down, left arm pointing at the tray */}
-      <group position={[0.36, 0.5, 0.02]} rotation={[0.1, 0, -2.75]}>
-        <Arm length={0.36} />
-      </group>
-      <group ref={arm} position={[-0.36, 0.5, 0.06]} rotation={[0.5, 0, 1.05]}>
-        <Arm length={0.42} />
-      </group>
-      <group ref={head} position={[0, 1.05, 0.04]}>
-        <MentiHead3D />
-        {/* safety goggles */}
-        <group position={[0, 0.075, 0.3]}>
-          {[-1, 1].map((sx) => (
-            <mesh key={sx} position={[0.118 * sx, 0, 0.02]} rotation={[Math.PI / 2, 0, 0]}>
-              <torusGeometry args={[0.078, 0.016, 8, 20]} />
-              <meshStandardMaterial color="#2c6866" roughness={0.4} />
-            </mesh>
-          ))}
-          <mesh position={[0, 0.005, 0.03]}>
-            <boxGeometry args={[0.08, 0.02, 0.02]} />
-            <meshStandardMaterial color="#2c6866" />
-          </mesh>
-        </group>
-      </group>
-      <Part color={M.scarf} line={false} position={[0, 0.74, 0.02]} scale={[0.2, 0.05, 0.18]} />
-    </group>
-  );
-}
-
 /** Spare weights and the nail lying on the bench (only the ones not in the tray). */
 function Spares({ weights }: { weights: number }) {
   return (
@@ -499,7 +448,7 @@ function CameraAim() {
   return null;
 }
 
-export default function LabScene({ slots, board, spareWeights, dpr }: { slots: Slot[]; board: string[]; spareWeights: number; dpr: number }) {
+export default function LabScene({ slots, board, spareWeights, dpr, mood = 'idle' }: { slots: Slot[]; board: string[]; spareWeights: number; dpr: number; mood?: LabMood }) {
   const boardKey = useMemo(() => board, [board.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Canvas data-testid="lab-canvas" dpr={dpr} camera={{ fov: 38, near: 0.1, far: 120 }} gl={{ antialias: true }} onCreated={({ scene }) => (scene.background = new Color('#dfeae7'))}>
@@ -516,7 +465,9 @@ export default function LabScene({ slots, board, spareWeights, dpr }: { slots: S
       {slots.map((s) => (
         <SlotObject key={s.key} slot={s} />
       ))}
-      <LabMenti />
+      <group position={[5.0, 0, -2.2]} rotation={[0, -0.34, 0]} scale={[2.2, 2.2, 2.2]}>
+        <LabMenti mood={mood} />
+      </group>
     </Canvas>
   );
 }

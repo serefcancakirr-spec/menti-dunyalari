@@ -37,7 +37,7 @@ Reply in the language the teacher writes in (usually Turkish).
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
   `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 9: logic 94/94, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 61/61, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
+  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
   holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes);
   oyun6-test plays "Nefes Teslimatı" (steers to the marked air sac by `data-alv-dx/dy`, holds E / R there when `data-alv-in` is true) and
   checks the layout of the runner's step with progress put in storage before the page opens; oyun7-test plays "Kas Acil Durumu" the same way
@@ -93,7 +93,9 @@ Reply in the language the teacher writes in (usually Turkish).
   model `sinkOf` = 3 mm per 1000 Pa, the four experiments `BATMAYAN_EXPERIMENTS` with predictions, set-ups and conclusions (wrong ones
   have `why`), `labPhase`, `FREE_ROWS`, `LAB_NOTES`); `src/lab/LabGame.tsx` (the lab screen: Tahmin et → Ölç → Sonuç, Menti's note,
   "Deney defteri"; nothing saved but the cards) and `src/lab/LabScene.tsx` (lazy 3D: bench, glass tray of sand, brick, weight discs,
-  nail, chalkboard "P = ?" → "P = F / A", window, flasks, Menti in a lab coat; 1 unit = 10 cm). A mission with `scene: 'lab'` (App)
+  nail, chalkboard "P = ?" → "P = F / A", window, flasks; 1 unit = 10 cm), `src/lab/LabMenti.tsx` (a whole standing Menti in an open
+  lab coat with goggles on the forehead and a clipboard; moods `idle` points at the tray, `watch` looks at it while measuring, `happy`
+  hops with both arms up; `lab-screen` has `data-mood`). A mission with `scene: 'lab'` (App)
   shows `LabGame` instead of the 3D swimming game; no heartbeat sound, no steering keys.
 - `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen with one card
   per mission (`mission-<id>`: status, outcome, start button, its Menti Arşivi), "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
@@ -175,7 +177,22 @@ Reply in the language the teacher writes in (usually Turkish).
   1) the three faces (Yüzey alanı), 2) 0–2 extra 20 N weights (Kuvvet), 3) A = wide + 2 weights vs B = narrow (Basınç, P = F / A),
   4) a 2 N nail with a 1 mm² tip vs the 60 N block (Keskin uçlar). Real forces and pressures (g = 10); the depth is a simple model and
   the notebook says so. Predictions are not saved; same saved key and shape (mission key `9-fizik/batmayan-ayakkabi`). Official list for
-  the test: `tests/data/fiz9-outcomes.json`. Backup tag `backup/before-oyun-9` (local only).
+  the test: `tests/data/fiz9-outcomes.json`. Backup tag `backup/before-oyun-9` (local only); merged into `main` (PR #11), deployed,
+  tested on the tablet and approved by the teacher ("Çalışıyor").
+- Lab Menti redrawn (teacher: "Menti oyun içinde çok kötü duruyor"; before/after pictures approved 27 Dec 2026, uploaded on its own
+  before Oyun Aşaması 10): the white egg-shaped body became a whole Menti in an open lab coat (`LabMenti.tsx`, three moods).
+  Backup tag `backup/before-menti-lab` (local only).
+- Oyun Aşaması 10 planned and approved 27 Dec 2026 (not built yet): mission 2 "Derinlik: Dalgıçlar derine indikçe neden zorlanır?"
+  (FİZ.9.3.2; the program suggests free diving records and vurgun). Same lab and "Tahmin et → Ölç → Sonuç"; tool = a digital pressure
+  probe lowered into the liquid (teacher's choice A; shows only the liquid's pressure, açık hava basıncı is mission 4; no side-wall force
+  calculations, as the program says). Experiments: 1) water at 10/20/30 cm (Derinlik), 2) alcohol 800, water 1000, salt water 1200 kg/m³
+  at 20 cm (Yoğunluk), 3) a wide vessel, a thin tube and a funnel, 20 cm water each (Kabın şekli), 4) A alcohol 35 cm 2,800 Pa,
+  B water 30 cm 3,000 Pa, C salt water 20 cm 2,400 Pa (Sıvı basıncı, P = h · d · g); board "P = ?" until experiment 4.
+  Approved card texts: Derinlik "Durgun bir sıvıda derine indikçe sıvı basıncı artar. Derinlik iki katına çıkarsa sıvı basıncı da iki
+  katına çıkar." Yoğunluk "Aynı derinlikte yoğunluğu büyük olan sıvının basıncı daha büyüktür. Tuzlu suda aynı derinlikteki basınç saf
+  sudakinden fazladır." Kabın şekli "Sıvı basıncı kabın şekline, genişliğine ve sıvının miktarına bağlı değildir. Aynı sıvıda aynı
+  derinlikteki bütün noktalarda basınç aynıdır." Sıvı basıncı "Durgun sıvılarda basınç P = h · d · g ile hesaplanır: h derinlik (m),
+  d sıvının yoğunluğu (kg/m³), g yer çekimi ivmesi (yaklaşık 10 N/kg)." Show sample pictures before building the rest.
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves; the design document adds 6 Nefes Teslimatı, then 7 Kas Acil Durumu
   (leg muscle capillaries, oxygen for the working muscle) and 8 Tam Tur (a full loop without guide, the map of both circulations),
