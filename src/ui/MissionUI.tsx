@@ -173,7 +173,7 @@ export function ArchiveList({ mission, found }: { mission: Mission; found: (id: 
           ) : (
             <>
               <h3 className="card-name">?</h3>
-              <p className="card-text">Henüz taranmadı.</p>
+              <p className="card-text">{mission.scene === 'lab' ? 'Henüz bulunmadı.' : 'Henüz taranmadı.'}</p>
             </>
           )}
         </li>
@@ -196,7 +196,19 @@ export function ArchiveOverlay({ mission, found, onClose }: { mission: Mission; 
   );
 }
 
-export function MissionDone({ mission, note, onContinue, onIntro }: { mission: Mission; note: string; onContinue: () => void; onIntro: () => void }) {
+export function MissionDone({
+  mission,
+  note,
+  continueLabel = 'Dolaşmaya devam et',
+  onContinue,
+  onIntro,
+}: {
+  mission: Mission;
+  note: string;
+  continueLabel?: string;
+  onContinue: () => void;
+  onIntro: () => void;
+}) {
   return (
     <div className="pause" data-testid="mission-done" role="dialog" aria-modal="true" aria-labelledby="done-title">
       <div className="pause-box done-box">
@@ -227,7 +239,7 @@ export function MissionDone({ mission, note, onContinue, onIntro }: { mission: M
         </p>
         <p className="done-next">{note}</p>
         <button type="button" className="start" data-testid="button-done-continue" onClick={onContinue} autoFocus>
-          Dolaşmaya devam et
+          {continueLabel}
         </button>
         <button type="button" className="secondary" data-testid="button-done-intro" onClick={onIntro}>
           Dünya girişine dön

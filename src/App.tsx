@@ -39,6 +39,7 @@ import { ArchiveOverlay, EvidenceOverlay, MissionDone, NewCard } from './ui/Miss
 import { ProblemPanel, SceneGuard } from './ui/Problem';
 import { MapBuilder } from './ui/TourMap';
 import { WorldIntro } from './ui/WorldIntro';
+import { LabGame } from './lab/LabGame';
 
 function hasWebGL(): boolean {
   try {
@@ -328,7 +329,8 @@ export default function App() {
     soundTold.current = false;
     resetRuntime();
     runtime.started = true;
-    gameAudio.start();
+    // the laboratory has no heartbeat sound
+    if (m.scene !== 'lab') gameAudio.start();
     setAuto(startState('medium'));
     setPaused(false);
     setProblem(null);
@@ -368,9 +370,9 @@ export default function App() {
     gameAudio.resume();
   };
 
-  // keyboard steering while playing
+  // keyboard steering while playing (not in the laboratory: there the keyboard works the buttons)
   useEffect(() => {
-    if (!playing) return;
+    if (!playing || mission.scene === 'lab') return;
     const held = { left: false, right: false, up: false, down: false };
     const apply = () => {
       const v = keysVector(held);
@@ -405,7 +407,7 @@ export default function App() {
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };
-  }, [playing, pause, paused, problem, modal]);
+  }, [playing, pause, paused, problem, modal, mission.scene]);
 
   // a hidden tab pauses the game (and its sound)
   useEffect(() => {
@@ -434,6 +436,50 @@ export default function App() {
 
   const total = mission.steps.length;
   const foundCount = mission.steps.filter((s) => found(s.card)).length;
+  const pauseBox = paused && !problem && !modal && (
+    <div className="pause" data-testid="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
+      <div className="pause-box">
+        <h2 id="pause-title">Duraklatıldı</h2>
+        <button type="button" className="start" data-testid="button-resume" onClick={() => pause(false)}>
+          Devam et
+        </button>
+        <button type="button" className="secondary" data-testid="button-title" onClick={stopGame}>
+          Dünya girişine dön
+        </button>
+        <button type="button" className="secondary" data-testid="button-pause-worlds" onClick={() => backToWorlds(world.grade)}>
+          Dünyalara dön
+        </button>
+      </div>
+    </div>
+  );
+
+  // Oyun Aşaması 9: the laboratory (9th grade Physics)
+  if (mission.scene === 'lab')
+    return (
+      <main className="play lab-play" data-testid="play-screen" data-world={world.id} data-mission={mission.id}>
+        {!problem && (
+          <LabGame
+            key={`${attempt}-${step}`}
+            mission={mission}
+            step={step}
+            found={foundCount}
+            dpr={auto.quality === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)}
+            onSolved={(s) => finishStep(s)}
+            onArchive={() => setModal({ kind: 'archive' })}
+            onPause={() => pause(true)}
+            onError={onError}
+          />
+        )}
+        {modal?.kind === 'card' && !problem && <NewCard id={modal.card} mission={mission} count={Math.min(step, total)} onClose={closeCard} />}
+        {modal?.kind === 'archive' && !problem && <ArchiveOverlay mission={mission} found={found} onClose={() => setModal(null)} />}
+        {modal?.kind === 'done' && !problem && (
+          <MissionDone mission={mission} note={mission.next} continueLabel="Laboratuvarda kal" onContinue={() => setModal(null)} onIntro={stopGame} />
+        )}
+        {pauseBox}
+        {problem && <ProblemPanel problem={problem} onRetry={retryLow} onBack={() => backToWorlds(world.grade)} />}
+      </main>
+    );
+
   const current = mission.steps[step];
   const want = mission.breath || mission.muscle || mission.tour ? breathWant(current) : null;
   const goal = loadGoal(current);
@@ -506,22 +552,7 @@ export default function App() {
       {modal?.kind === 'done' && !problem && (
         <MissionDone mission={mission} note={mission.next} onContinue={() => setModal(null)} onIntro={stopGame} />
       )}
-      {paused && !problem && !modal && (
-        <div className="pause" data-testid="pause-overlay" role="dialog" aria-modal="true" aria-labelledby="pause-title">
-          <div className="pause-box">
-            <h2 id="pause-title">Duraklatıldı</h2>
-            <button type="button" className="start" data-testid="button-resume" onClick={() => pause(false)}>
-              Devam et
-            </button>
-            <button type="button" className="secondary" data-testid="button-title" onClick={stopGame}>
-              Dünya girişine dön
-            </button>
-            <button type="button" className="secondary" data-testid="button-pause-worlds" onClick={() => backToWorlds(world.grade)}>
-              Dünyalara dön
-            </button>
-          </div>
-        </div>
-      )}
+      {pauseBox}
       {problem && <ProblemPanel problem={problem} onRetry={retryLow} onBack={() => backToWorlds(world.grade)} />}
     </main>
   );

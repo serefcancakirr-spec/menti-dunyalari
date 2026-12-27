@@ -57,9 +57,10 @@ export function WorldIntro({
 }) {
   const [asking, setAsking] = useState(false);
   const missions = MISSIONS.filter((m) => m.world === world.id);
+  const lab = world.type === 'laboratuvar';
   const anything = Object.keys(progress.archive).length > 0 || Object.keys(progress.missions).length > 0 || !readable;
   return (
-    <main className="title" data-testid="title-screen" data-world={world.id}>
+    <main className={lab ? 'title is-lab' : 'title'} data-testid="title-screen" data-world={world.id}>
       <div className="title-glow" aria-hidden="true" />
       <button type="button" className="back" data-testid="button-worlds" onClick={onBack}>
         ← Dünyalar
@@ -70,10 +71,12 @@ export function WorldIntro({
         </div>
         <div className="title-text">
           <p className="title-kicker" data-testid="world-kicker">
-            {world.grade}. sınıf · {world.subjectName} · Mikro Dünya
+            {world.grade}. sınıf · {world.subjectName} · {lab ? 'Laboratuvar' : 'Mikro Dünya'}
           </p>
           <h1>{world.topic}</h1>
-          <p className="title-lead">Menti küçüldü ve kanın içine girdi. Görevleri sırayla oyna.</p>
+          <p className="title-lead">
+            {lab ? 'Menti laboratuvar önlüğünü giydi. Deneyleri sırayla yap: önce tahmin et, sonra ölç, sonra sonuç çıkar.' : 'Menti küçüldü ve kanın içine girdi. Görevleri sırayla oyna.'}
+          </p>
 
           {!webgl && (
             <p className="no-webgl" data-testid="no-webgl">
@@ -86,6 +89,19 @@ export function WorldIntro({
             ))}
           </div>
 
+          {lab ? (
+            <div className="title-help">
+              <p>
+                <strong>Oyun Aşaması 9.</strong> Görev 1'de bir bloğu kuma farklı yüzleriyle koy, üstüne ağırlık ekle, bir çiviyle
+                karşılaştır ve basıncın neye bağlı olduğunu bul. Her deney Menti Arşivi'ne kart ekler.
+              </p>
+              <ul>
+                <li>Önce tahminini seç. Sonra bir düzenek seç ve "Ölç"e dokun; sonuç deney defterine yazılır.</li>
+                <li>Tahminin tutmazsa bir şey kaybetmezsin: bilim insanları da tahminlerini ölçerek sınar.</li>
+                <li>Yanlış sonucu seçersen Menti nedenini açıklar; yeniden seçebilirsin.</li>
+              </ul>
+            </div>
+          ) : (
           <div className="title-help">
             <p>
               <strong>Oyun Aşaması 8.</strong> Görev 1'de Menti'yi hücrelere yaklaştır ve "Tara"yı basılı tut. Görev 2'de kalbin
@@ -99,6 +115,7 @@ export function WorldIntro({
               <li>Sağ üstteki "Akıcılık" sayısı, oyunun bu cihazda ne kadar akıcı çalıştığını gösterir.</li>
             </ul>
           </div>
+          )}
 
           <div className="erase" data-testid="erase">
             {!readable && (

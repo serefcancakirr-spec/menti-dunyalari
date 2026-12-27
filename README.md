@@ -5,7 +5,7 @@ AI Kulübü projesi.
 
 **Adres:** https://serefcancakirr-spec.github.io/menti-dunyalari/
 
-**Şu an:** Oyun Aşaması 8 · 11. sınıf Biyoloji "Dolaşım" dünyası, beş görev: "İlk Damla" (kanın içindekileri tara), "Dört Oda" (kalbin odalarında kanın yolunu bul), "Nefes Teslimatı" (akciğerde alyuvarlara oksijen yükle), "Kas Acil Durumu" (koşucunun bacak kasına oksijen bırak) ve "Tam Tur" (tabelasız tam bir tur, sonunda dolaşım haritasını kur).
+**Şu an:** Oyun Aşaması 9 · 9. sınıf Fizik "Akışkanlar" laboratuvarı açıldı, ilk görevi "Batmayan Ayakkabı" (bloğu kuma koy, tahmin et, ölç, sonuç çıkar: P = F / A). 11. sınıf Biyoloji "Dolaşım" dünyası tamam, beş görev: "İlk Damla" (kanın içindekileri tara), "Dört Oda" (kalbin odalarında kanın yolunu bul), "Nefes Teslimatı" (akciğerde alyuvarlara oksijen yükle), "Kas Acil Durumu" (koşucunun bacak kasına oksijen bırak) ve "Tam Tur" (tabelasız tam bir tur, sonunda dolaşım haritasını kur).
 Henüz görev yok; amaç, oyunun okul tabletlerinde ne kadar akıcı çalıştığını ölçmek.
 
 ## Kontroller

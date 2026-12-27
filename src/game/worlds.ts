@@ -2,8 +2,8 @@
  * The worlds of Menti Dünyaları (pure, tested in tests/model/worlds.test.ts).
  * Teacher's plan (12 Dec 2026): one world per grade (9, 10, 11) and subject (7 subjects of the MEB
  * Maarif programs) = 21 worlds, built with five reusable game types. Missions will name real MEB
- * learning outcome codes (never "MEB onaylı"). Only 11th grade Biology "Dolaşım" is open (Oyun Aşaması 3
- * as a trial, since Oyun Aşaması 4 with its first mission "İlk Damla"); the others say "Yakında".
+ * learning outcome codes (never "MEB onaylı"). Open: 11th grade Biology "Dolaşım" (Oyun Aşaması 3–8) and
+ * 9th grade Physics "Akışkanlar" (laboratory, since Oyun Aşaması 9); the others say "Yakında".
  */
 
 export type Grade = '9' | '10' | '11';
@@ -49,6 +49,8 @@ export interface World {
 const OPEN: Record<string, { status: WorldStatus; topic: string }> = {
   // the circulatory system is in the 11th grade Biology program (BİY.11, dolaşım sistemi ve homeostazi)
   '11-biyoloji': { status: 'open', topic: 'Dolaşım' },
+  // Oyun Aşaması 9: the pressure of solids and fluids is in the 9th grade Physics program (FİZ.9.3, Akışkanlar)
+  '9-fizik': { status: 'open', topic: 'Akışkanlar' },
 };
 
 export const WORLDS: World[] = GRADES.flatMap((grade) =>
