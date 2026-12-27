@@ -435,3 +435,85 @@ button { font: inherit; color: inherit; cursor: pointer; }
 @media (max-height: 480px) {
   .tour-map.is-small { width: 72px; }
 }
+
+/* ---------- Oyun Aşaması 9: the laboratory (9th grade Physics) ---------- */
+.title.is-lab {
+  background:
+    radial-gradient(120% 90% at 20% 30%, #14465a 0%, rgba(20, 70, 90, 0) 60%),
+    radial-gradient(90% 80% at 90% 90%, #0e3440 0%, rgba(14, 52, 64, 0) 60%),
+    #071a24;
+}
+.title.is-lab .title-glow { display: none; }
+.title.is-lab .title-help, .title.is-lab .mission-card { border-color: rgba(190, 225, 240, 0.22); }
+
+.play.lab-play { background: #0b1e29; touch-action: auto; user-select: auto; -webkit-user-select: auto; }
+.lab { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(330px, 37%); }
+.lab-view { position: relative; min-height: 0; background: #dfeae7; }
+.lab-view canvas { display: block; }
+.lab-view .loading { color: #2a4652; }
+.lab-panel {
+  min-height: 0; overflow-y: auto; padding: max(14px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom));
+  background: #0f2431; border-left: 1px solid rgba(190, 225, 240, 0.18); color: #eef4fb;
+  display: flex; flex-direction: column; gap: 12px; touch-action: pan-y;
+}
+.lab-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+.lab-head h2 { margin: 2px 0 0; font-size: 1.25rem; line-height: 1.25; }
+.lab-head .card-kicker { margin: 0; color: #8ff0e9; }
+.lab-tools { display: flex; gap: 8px; flex-wrap: wrap; }
+.lab-tools .secondary { min-height: 44px; padding: 8px 12px; font-size: 0.92rem; }
+.lab-note { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: rgba(91, 224, 220, 0.12); border: 1px solid rgba(91, 224, 220, 0.35); line-height: 1.4; }
+.lab-note-menti { flex: none; width: 46px; height: 52px; }
+.lab-note-menti svg { width: 100%; height: 100%; }
+.lab-phases { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; counter-reset: ph; }
+.lab-phases li { flex: 1; text-align: center; padding: 6px 4px; border-radius: 999px; font-size: 0.88rem; font-weight: 700; background: rgba(255, 255, 255, 0.06); color: #b9c9dc; counter-increment: ph; }
+.lab-phases li::before { content: counter(ph) ". "; }
+.lab-phases li.is-now { background: var(--accent); color: var(--accent-ink); }
+.lab-phases li.is-done { background: rgba(143, 240, 176, 0.16); color: #bdf5cf; }
+.lab-question { margin: 0; font-size: 1.05rem; font-weight: 700; line-height: 1.45; }
+.lab-choices { display: grid; gap: 8px; }
+.lab-choice {
+  min-height: 48px; padding: 10px 14px; border-radius: 12px; text-align: left; font: inherit; font-size: 0.98rem; line-height: 1.35;
+  color: #eef4fb; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(190, 225, 240, 0.28); cursor: pointer;
+}
+.lab-choice:hover:not(:disabled) { background: rgba(255, 255, 255, 0.11); }
+.lab-choice:focus-visible, .lab-tools button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.lab-choice.is-picked { border-color: var(--accent); background: rgba(91, 224, 220, 0.16); box-shadow: inset 0 0 0 1px var(--accent); }
+.lab-choice.is-done { color: #bdf5cf; border-color: rgba(143, 240, 176, 0.4); background: rgba(143, 240, 176, 0.08); cursor: default; }
+.lab-choice.is-wrong { color: #ffc7bd; border-color: rgba(255, 138, 120, 0.55); background: rgba(255, 138, 120, 0.1); text-decoration: line-through; cursor: default; }
+.lab-choice.is-right { color: #0b2a17; border-color: #8ff0b0; background: #8ff0b0; font-weight: 700; }
+.lab-choice:disabled { opacity: 1; }
+.lab-predicted { margin: 0; padding: 8px 12px; border-radius: 10px; background: rgba(255, 255, 255, 0.05); color: #d6e2ee; }
+.lab-measure { display: grid; gap: 10px; }
+.lab-measure-button { width: 100%; }
+.lab-measure-button:disabled { opacity: 0.6; cursor: default; }
+.lab-conclude { display: grid; gap: 10px; }
+.lab-feedback { margin: 0; padding: 10px 12px; border-radius: 12px; line-height: 1.45; }
+.lab-feedback.is-wrong { background: rgba(255, 138, 120, 0.14); border: 1px solid rgba(255, 138, 120, 0.45); color: #ffd9d2; }
+.lab-feedback.is-right { background: rgba(143, 240, 176, 0.14); border: 1px solid rgba(143, 240, 176, 0.5); color: #d4fadf; font-weight: 700; }
+.lab-notebook { padding: 12px; border-radius: 14px; background: #fbf8ef; color: #1e2a33; }
+.lab-notebook h3 { margin: 0 0 8px; font-size: 1rem; color: #12465a; }
+.lab-table-wrap { overflow-x: auto; }
+.lab-notebook table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+.lab-notebook th, .lab-notebook td { padding: 6px 6px; border-bottom: 1px solid #ddd5c6; text-align: left; vertical-align: top; }
+.lab-notebook thead th { color: #4a5a66; font-weight: 700; white-space: nowrap; }
+.lab-notebook tbody th { font-weight: 600; }
+.lab-notebook td { white-space: nowrap; }
+.lab-m2 { display: block; font-size: 0.78rem; color: #5a6a76; }
+.lab-empty { margin: 0; color: #5a6a76; }
+.lab-small { margin: 6px 0 0; font-size: 0.82rem; color: #8fa3b3; line-height: 1.4; }
+.lab-notebook .lab-small { color: #5a6a76; }
+
+/* phones and narrow tablets in portrait: the bench on top, the experiment below */
+@media (max-aspect-ratio: 1/1) {
+  .lab { grid-template-columns: 1fr; grid-template-rows: 38vh minmax(0, 1fr); }
+  .lab-panel { border-left: none; border-top: 1px solid rgba(190, 225, 240, 0.18); padding-top: 12px; }
+}
+/* phones in landscape: a narrower panel */
+@media (max-height: 480px) and (min-aspect-ratio: 1/1) {
+  .lab { grid-template-columns: minmax(0, 1fr) minmax(300px, 46%); }
+  .lab-panel { gap: 8px; padding: 10px 12px; }
+  .lab-head h2 { font-size: 1.05rem; }
+  .lab-note-menti { width: 36px; height: 40px; }
+}
+.lab-play .pause { background: rgba(4, 16, 24, 0.66); }
+.lab-play .pause-box { background: #10232f; border-color: rgba(190, 225, 240, 0.22); }

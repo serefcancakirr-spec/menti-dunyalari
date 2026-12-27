@@ -7,7 +7,7 @@ import { mapDone, OFFERED, startMap, STOP_BY_ID, STOPS, stopAt, tapStop } from '
 test('"Tam Tur": mission 5 of the 11th grade Biology world, outcome BİY.11.2.6, five steps in order', () => {
   assert.equal(TAM_TUR.number, 5);
   assert.equal(MISSIONS[4], TAM_TUR);
-  assert.equal(MISSIONS.length, 5);
+  assert.equal(MISSIONS.filter((m) => m.world === '11-biyoloji').length, 5);
   assert.equal(TAM_TUR.outcome.code, 'BİY.11.2.6');
   assert.equal(TAM_TUR.start, 'vena-cava');
   assert.ok(TAM_TUR.tour && !TAM_TUR.breath && !TAM_TUR.muscle);

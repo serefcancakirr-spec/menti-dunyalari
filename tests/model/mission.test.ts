@@ -11,7 +11,7 @@ test('"İlk Damla": the four parts of blood in order, one card each, in the 11th
   assert.deepEqual(ILK_DAMLA.steps.map((s) => s.card), ['alyuvar', 'akyuvar', 'trombosit', 'plazma']);
   assert.deepEqual(ILK_DAMLA.steps.map((_, i) => kindOfStep(ILK_DAMLA, i)), ['red', 'white', 'platelet', 'plasma']);
   assert.equal(kindOfStep(ILK_DAMLA, 4), null);
-  assert.deepEqual(MISSIONS.map((m) => m.id), ['ilk-damla', 'dort-oda', 'nefes-teslimati', 'kas-acil-durumu', 'tam-tur']);
+  assert.deepEqual(MISSIONS.map((m) => m.id), ['ilk-damla', 'dort-oda', 'nefes-teslimati', 'kas-acil-durumu', 'tam-tur', 'batmayan-ayakkabi']);
   assert.equal(missionById('dort-oda'), DORT_ODA);
   assert.equal(ILK_DAMLA.scene, 'vessel');
   assert.equal(ILK_DAMLA.next, 'Sıradaki görev: Dört Oda');
@@ -26,10 +26,12 @@ test('card texts are the ones the teacher approved', () => {
   assert.ok(ILK_DAMLA.summary.includes('homeostazi'));
 });
 
-test('the outcome code and its text are the official ones (11th grade Biology frame plan)', () => {
-  // (the test runs from tests/out, the list is in tests/data)
-  const list = (JSON.parse(readFileSync(join(__dirname, '..', 'data', 'biy11-outcomes.json'), 'utf8')) as { outcomes: { code: string; cikti: string }[] }).outcomes;
+test('the outcome code and its text are the official ones (11th grade Biology and 9th grade Physics frame plans)', () => {
+  // (the test runs from tests/out, the lists are in tests/data)
+  const read = (f: string) => (JSON.parse(readFileSync(join(__dirname, '..', 'data', f), 'utf8')) as { outcomes: { code: string; cikti: string }[] }).outcomes;
+  const lists: Record<string, { code: string; cikti: string }[]> = { '11-biyoloji': read('biy11-outcomes.json'), '9-fizik': read('fiz9-outcomes.json') };
   for (const m of MISSIONS) {
+    const list = lists[m.world];
     const o = list.find((x) => x.code === m.outcome.code);
     assert.ok(o, `${m.id}: code is in the official list`);
     assert.equal(o!.cikti, m.outcome.text);

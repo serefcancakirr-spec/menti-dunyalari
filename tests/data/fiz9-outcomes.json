@@ -1,0 +1,125 @@
+{
+ "source": "tymm.meb.gov.tr – 2026-2027 Anadolu Lisesi 9. sınıf Fizik taslak çerçeve (yıllık) planı; AI Exam Survival deposundaki tests/data/meb9-outcomes.json dosyasından kopyalandı",
+ "outcomes": [
+  {
+   "code": "FİZ.9.1.1",
+   "tema": "FİZİK BİLİMİ VE KARİYER KEŞFİ",
+   "cikti": "Fizik biliminin tanımına yönelik tümevarımsal akıl yürütebilme"
+  },
+  {
+   "code": "FİZ.9.1.2",
+   "tema": "FİZİK BİLİMİ VE KARİYER KEŞFİ",
+   "cikti": "Fizik biliminin alt dallarını sınıflandırabilme"
+  },
+  {
+   "code": "FİZ.9.1.3",
+   "tema": "FİZİK BİLİMİ VE KARİYER KEŞFİ",
+   "cikti": "Fizik bilimine katkıda bulunmuş bilim insanlarının deneyimlerini yansıtabilme"
+  },
+  {
+   "code": "FİZ.9.1.4",
+   "tema": "FİZİK BİLİMİ VE KARİYER KEŞFİ",
+   "cikti": "Bilim ve teknoloji alanında faaliyet gösteren kurum veya kuruluşlarda fizik bilimi ile ilişkili kariyer olanaklarını sorgulayabilme"
+  },
+  {
+   "code": "FİZ.9.2.1",
+   "tema": "KUVVET VE HAREKET",
+   "cikti": "Birimleri SI birim sisteminde verilen temel ve türetilmiş nicelikleri sınıflandırabilme"
+  },
+  {
+   "code": "FİZ.9.2.2",
+   "tema": "KUVVET VE HAREKET",
+   "cikti": "Skaler ve vektörel nicelikleri karşılaştırabilme"
+  },
+  {
+   "code": "FİZ.9.2.3",
+   "tema": "KUVVET VE HAREKET",
+   "cikti": "Aynı doğrultu üzerinde yer alan farklı vektörlerin yön ve büyüklüklerine yönelik bilimsel çıkarım yapabilme"
+  },
+  {
+   "code": "FİZ.9.2.4",
+   "tema": "KUVVET VE HAREKET",
+   "cikti": "Vektörlerin toplanmasında kullanılan uç uca ekleme ve paralelkenar yöntemi ile bileşenlerine ayırma işlemine ilişkin tümevarımsal akıl yürütebilme"
+  },
+  {
+   "code": "FİZ.9.2.5",
+   "tema": "KUVVET VE HAREKET",
+   "cikti": "Doğadaki temel kuvvetleri karşılaştırabilme"
+  },
+  {
+   "code": "FİZ.9.2.6",
+   "tema": "KUVVET VE HAREKET",
+   "cikti": "Hareketin temel kavramlarının tanımlarına yönelik tümevarımsal akıl yürütebilme"
+  },
+  {
+   "code": "FİZ.9.2.7",
+   "tema": "KUVVET VE HAREKET",
+   "cikti": "Hareket türlerini sınıflandırabilme"
+  },
+  {
+   "code": "FİZ.9.3.1",
+   "tema": "AKIŞKANLAR",
+   "cikti": "Basınca yönelik bilimsel çıkarımlarda bulunabilme"
+  },
+  {
+   "code": "FİZ.9.3.2",
+   "tema": "AKIŞKANLAR",
+   "cikti": "Durgun sıvılarda basınca yönelik bilimsel çıkarımlarda bulunabilme"
+  },
+  {
+   "code": "FİZ.9.3.3",
+   "tema": "AKIŞKANLAR",
+   "cikti": "Sıvılarda basıncın kullanıldığı günlük hayat örneklerine ilişkin sorgulama yapabilme"
+  },
+  {
+   "code": "FİZ.9.3.4",
+   "tema": "AKIŞKANLAR",
+   "cikti": "Açık hava basıncına ilişkin çıkarım yapabilme"
+  },
+  {
+   "code": "FİZ.9.3.5",
+   "tema": "AKIŞKANLAR",
+   "cikti": "Kaldırma kuvvetini etkileyen değişkenleri belirlemeye yönelik deney yapabilme"
+  },
+  {
+   "code": "FİZ.9.3.6",
+   "tema": "AKIŞKANLAR",
+   "cikti": "Kaldırma kuvveti ile sıvılardaki basınca neden olan kuvvet arasındaki ilişkiye yönelik çıkarım yapabilme"
+  },
+  {
+   "code": "FİZ.9.3.7",
+   "tema": "AKIŞKANLAR",
+   "cikti": "Akışkanın geçtiği borunun kesit alanı ile akışkanın sürati ve boru çeperlerine yaptığı basınç arasındaki ilişkiye yönelik tümevarımsal akıl yürütebilme"
+  },
+  {
+   "code": "FİZ.9.4.1",
+   "tema": "ENERJİ",
+   "cikti": "İç enerjinin ısı ve sıcaklık ile arasındaki ilişki hakkında tümevarımsal akıl yürütebilme"
+  },
+  {
+   "code": "FİZ.9.4.2",
+   "tema": "ENERJİ",
+   "cikti": "Isı, öz ısı, ısı sığası ve sıcaklık farkı arasındaki matematiksel modele ilişkin tümevarımsal akıl yürütebilme"
+  },
+  {
+   "code": "FİZ.9.4.3",
+   "tema": "ENERJİ",
+   "cikti": "Hâl değiştirme sıcaklığında bulunan saf bir maddenin hâl değiştirmesi için alınan veya verilen ısı miktarının bağlı olduğu değişkenler hakkında bilimsel çıkarım yapabilme"
+  },
+  {
+   "code": "FİZ.9.4.4",
+   "tema": "ENERJİ",
+   "cikti": "Isıl denge durumu hakkında bilimsel gözlem yapabilme"
+  },
+  {
+   "code": "FİZ.9.4.5",
+   "tema": "ENERJİ",
+   "cikti": "Isı aktarım yollarını sınıflayabilme"
+  },
+  {
+   "code": "FİZ.9.4.6",
+   "tema": "ENERJİ",
+   "cikti": "Günlük hayattaki deneyimlerinden yola çıkarak katı maddelerdeki ısı iletim hızını etkileyen etmenlere yönelik yansıtma yapabilme"
+  }
+ ]
+}

@@ -34,7 +34,11 @@ export type CardId =
   | 'sol-karincik-duvari'
   | 'buyuk-dolasim'
   | 'ana-toplardamarlar'
-  | 'dolasim-homeostazi';
+  | 'dolasim-homeostazi'
+  | 'yuzey-alani'
+  | 'kuvvet'
+  | 'basinc'
+  | 'keskin-uclar';
 
 export interface ArchiveCard {
   id: CardId;
@@ -173,6 +177,27 @@ export const CARDS: Record<CardId, ArchiveCard> = {
     name: 'Dolaşım ve homeostazi',
     text: 'Dolaşım sistemi oksijeni, besinleri, hormonları ve ısıyı vücuda dağıtır; atıkları ilgili organlara taşır. Böylece vücudun iç dengesi (homeostazi) korunur.',
   },
+  // Oyun Aşaması 9 "Batmayan Ayakkabı" (9th grade Physics): card texts approved by the teacher with the plan (27 Dec 2026); a Physics teacher's check is welcome
+  'yuzey-alani': {
+    id: 'yuzey-alani',
+    name: 'Yüzey alanı',
+    text: 'Kuvvet aynı kalırsa yüzey alanı büyüdükçe basınç azalır. Kar ayakkabıları ve paletli araçlar bu yüzden daha az batar.',
+  },
+  kuvvet: {
+    id: 'kuvvet',
+    name: 'Kuvvet',
+    text: 'Yüzey alanı aynı kalırsa kuvvet arttıkça basınç artar. Aynı yüzeyde iki kat ağırlık, iki kat basınç demektir.',
+  },
+  basinc: {
+    id: 'basinc',
+    name: 'Basınç',
+    text: 'Basınç, bir yüzeye dik etki eden kuvvetin o yüzeyin alanına bölümüdür: P = F / A. Birimi pascaldır (1 Pa = 1 N/m²).',
+  },
+  'keskin-uclar': {
+    id: 'keskin-uclar',
+    name: 'Keskin uçlar',
+    text: 'İğnenin ucu ve bıçağın ağzı çok küçük bir alana sahiptir. Az bir kuvvetle bile büyük basınç oluşur; bu yüzden kolay batar ve keserler.',
+  },
 };
 
 export interface MissionStep {
@@ -192,7 +217,8 @@ export interface MissionStep {
     | { scan: 'alveolus' | 'muscle' }
     | { load: number; runner?: boolean }
     | { release: number; sprint?: boolean }
-    | { map: true };
+    | { map: true }
+    | { lab: number };
 }
 
 export type HeartStart = 'vena-cava' | 'sag-karincik' | 'akciger-toplardamari';
@@ -206,8 +232,8 @@ export interface Mission {
   outcome: { code: string; text: string };
   steps: MissionStep[];
   summary: string;
-  /** Which 3D world: the blood vessel (İlk Damla) or the heart (Dört Oda). */
-  scene: 'vessel' | 'heart';
+  /** Which 3D world: the blood vessel (İlk Damla), the heart (Dört Oda) or the laboratory (9th grade Physics). */
+  scene: 'vessel' | 'heart' | 'lab';
   /** Shown under the mission box ("Mikro Dünya · …"). */
   place: string;
   /** Shown on the start screen. */
@@ -403,8 +429,34 @@ export const TAM_TUR: Mission = {
   tour: true,
 };
 
-/** The world's missions in order. */
-export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR];
+/**
+ * Oyun Aşaması 9 (plan, card texts, one laboratory and "Tahmin et → Ölç → Sonuç" approved 27 Dec 2026): the first
+ * mission of the 9th grade Physics world "Akışkanlar". Each step is one experiment of `BATMAYAN_EXPERIMENTS` (lab.ts).
+ * Outcome from the official MEB list (tymm.meb.gov.tr, 9. sınıf Fizik frame plan).
+ */
+export const BATMAYAN: Mission = {
+  id: 'batmayan-ayakkabi',
+  world: '9-fizik',
+  number: 1,
+  name: 'Batmayan Ayakkabı',
+  question: 'Neden bazı ayakkabılar kara daha az batar?',
+  outcome: { code: 'FİZ.9.3.1', text: 'Basınca yönelik bilimsel çıkarımlarda bulunabilme' },
+  steps: [
+    { card: 'yuzey-alani', task: 'Deney 1: Yüzeyi değiştir', hint: 'Bloğu kuma üç ayrı yüzüyle koy ve her birinde ne kadar battığını ölç.', goal: { lab: 0 } },
+    { card: 'kuvvet', task: 'Deney 2: Ağırlık ekle', hint: 'Blok geniş yüzünde dursun. Üstüne 0, 1 ve 2 ek ağırlık koyup ölç.', goal: { lab: 1 } },
+    { card: 'basinc', task: 'Deney 3: Ağır mı, dar mı?', hint: 'Ağır ama geniş duran blokla hafif ama dar duran bloğu karşılaştır.', goal: { lab: 2 } },
+    { card: 'keskin-uclar', task: 'Deney 4: Çivi ile blok', hint: 'Hafif bir çiviyle ağır bir bloğu kuma bastır ve karşılaştır.', goal: { lab: 3 } },
+  ],
+  summary:
+    'Basınç, kuvvetin yüzey alanına bölümüdür: P = F / A. Aynı kuvvet geniş bir yüzeye yayılırsa basınç azalır (kar ayakkabısı, paletli araç); küçük bir yüzeyde toplanırsa artar (çivi, iğne, bıçak).',
+  scene: 'lab',
+  place: 'Laboratuvar',
+  lead: 'Menti laboratuvarda bir bloğu kuma koyuyor. Önce tahmin et, sonra ölç, sonra sonuç çıkar.',
+  next: 'Sıradaki görev yakında: Derinlik',
+};
+
+/** The missions of every world, in order (each world's start screen lists its own). */
+export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN];
 export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
 
 /** Short messages Menti shows in the heart (Oyun Aşaması 5). The heart sound note was approved on 16 Dec 2026. */

@@ -51,7 +51,7 @@ async function startWorld(page) {
 
   await page.click('[data-testid=button-grade-9]');
   check('grade 9: seven subject worlds in order', (await page.locator('.world-subject').allTextContents()).join('|') === SUBJECTS.join('|'));
-  check('grade 9: every world says "Yakında" and cannot be tapped', (await page.locator('.world.is-soon').count()) === 7 && (await page.locator('.worlds button').count()) === 0);
+  check('grade 9: Physics "Akışkanlar" (Laboratuvar) is open, the other six say "Yakında" and cannot be tapped', (await page.locator('.world.is-soon').count()) === 6 && (await page.locator('.worlds button').count()) === 1 && (await page.textContent('[data-testid=world-9-fizik]')).includes('Akışkanlar') && (await page.textContent('[data-testid=world-9-fizik]')).includes('Laboratuvar'));
   check('each card names its game type', (await page.locator('.world-type').allTextContents()).join('|') === 'Bulmaca ve inşa|Laboratuvar|Laboratuvar|Keşif|Zaman yolculuğu|Keşif|Hikâye');
   check('the chosen grade is in the address', page.url().endsWith('?sinif=9'));
   await page.click('[data-testid=button-grade-10]');
@@ -100,8 +100,8 @@ async function startWorld(page) {
   // ---------- addresses ----------
   await page.goto(URL + '?dunya=11-biyoloji');
   check('?dunya=11-biyoloji opens the world directly', (await page.textContent('h1')) === 'Dolaşım');
-  await page.goto(URL + '?dunya=9-fizik');
-  check('a world that is not open shows its grade instead', (await page.locator('[data-testid=hub-screen]').isVisible()) && (await page.getAttribute('[data-testid=button-grade-9]', 'aria-pressed')) === 'true');
+  await page.goto(URL + '?dunya=10-fizik');
+  check('a world that is not open shows its grade instead', (await page.locator('[data-testid=hub-screen]').isVisible()) && (await page.getAttribute('[data-testid=button-grade-10]', 'aria-pressed')) === 'true');
   await page.goto(URL + '?gorunum=b&menti=2');
   check('old sample links (Oyun Aşaması 2) show the worlds screen', (await page.locator('[data-testid=hub-screen]').isVisible()) && (await page.locator('.world').count()) === 0);
 

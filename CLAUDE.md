@@ -36,14 +36,15 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 8: logic 85/85, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 9: logic 94/94, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 61/61, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
   holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes);
   oyun6-test plays "Nefes Teslimatı" (steers to the marked air sac by `data-alv-dx/dy`, holds E / R there when `data-alv-in` is true) and
   checks the layout of the runner's step with progress put in storage before the page opens; oyun7-test plays "Kas Acil Durumu" the same way
   (E / R next to the marked muscle fibre; `data-fibre-most` = most cells given to one fibre in the sprint) and checks the sprint step's layout;
   oyun8-test plays "Tam Tur" (R in the lungs and the muscle, then builds the map with one wrong tap) and checks the first step's and the map
-  window's layout (`data-signs` on the canvas = signposts shown).
+  window's layout (`data-signs` on the canvas = signposts shown); oyun9-test plays the Physics laboratory mission "Batmayan Ayakkabı"
+  with clicks (one wrong prediction and one wrong conclusion; `lab-screen` has `data-phase`, `data-busy`; notebook rows have `data-sink`).
   The browser tests pick a mission's button inside its card (`[data-testid=mission-ilk-damla] [data-testid=button-start]`). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
@@ -88,6 +89,12 @@ Reply in the language the teacher writes in (usually Turkish).
   `src/ui/TourMap.tsx` (`TourMap` SVG of both loops, `MapBuilder` window, `MapKey`; the HUD's `MiniMap` lights the places Menti passed),
   `MentiCapsule.tsx` (Menti in a glass capsule, hands on a control handle; the diver Menti 2 of Oyun Aşaması 2 is in git history,
   tag `backup/before-oyun-3`), `GameCanvas.tsx` also reports a lost graphics context, `Player.tsx` (movement, intro camera swing, chase camera, lights from the look).
+- Oyun Aşaması 9, the laboratory (9th grade Physics): `src/game/lab.ts` (pure: the block's faces, forces, P = F / A in pascal, the sand
+  model `sinkOf` = 3 mm per 1000 Pa, the four experiments `BATMAYAN_EXPERIMENTS` with predictions, set-ups and conclusions (wrong ones
+  have `why`), `labPhase`, `FREE_ROWS`, `LAB_NOTES`); `src/lab/LabGame.tsx` (the lab screen: Tahmin et → Ölç → Sonuç, Menti's note,
+  "Deney defteri"; nothing saved but the cards) and `src/lab/LabScene.tsx` (lazy 3D: bench, glass tray of sand, brick, weight discs,
+  nail, chalkboard "P = ?" → "P = F / A", window, flasks, Menti in a lab coat; 1 unit = 10 cm). A mission with `scene: 'lab'` (App)
+  shows `LabGame` instead of the 3D swimming game; no heartbeat sound, no steering keys.
 - `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen with one card
   per mission (`mission-<id>`: status, outcome, start button, its Menti Arşivi), "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
   "Yeni sürüm var" with "Düşük kalitede yeniden dene", "Sayfayı yenile", "Dünyalara dön"), `MissionUI.tsx` ("Tara" button,
@@ -158,7 +165,17 @@ Reply in the language the teacher writes in (usually Turkish).
   (Sol karıncık duvarı), 3) "Bırak" 3 cells in the leg muscle (Büyük dolaşım), 4) back into the right atrium (Ana toplardamarlar),
   5) the map window: the student taps the 9 stops after the right atrium in order, a wrong tap shows the next stop's hint
   (Dolaşım ve homeostazi). A small map in the mission box lights the places passed (not saved). End screen shows the student's map.
-  Same saved key and shape (mission key `11-biyoloji/tam-tur`). Backup tag `backup/before-oyun-8` (local only).
+  Same saved key and shape (mission key `11-biyoloji/tam-tur`). Backup tag `backup/before-oyun-8` (local only); merged into `main`
+  (PR #10), deployed, tested on the tablet and approved by the teacher. The Biology world "Dolaşım" is complete (5 missions).
+- Oyun Aşaması 9 (teacher chose 9th grade Physics "Akışkanlar", game type Laboratuvar; plan, the card texts of mission 1, one bright
+  school laboratory (A) and "Tahmin et → Ölç → Sonuç" (A) approved 27 Dec 2026; sample pictures and the four experiments approved the same
+  day): world `9-fizik` opens (FİZ.9.3, 7 outcomes planned as 6 missions: 1 basınç, 2 durgun sıvılarda basınç, 3 günlük hayat, 4 açık hava
+  basıncı, 5 kaldırma kuvveti (9.3.5 + 9.3.6), 6 Bernoulli; one mission per stage, each plan and its cards approved first). Mission 1
+  "Batmayan Ayakkabı: Neden bazı ayakkabılar kara daha az batar?" (FİZ.9.3.1): four experiments with a 20 × 10 × 5 cm, 2 kg block on sand:
+  1) the three faces (Yüzey alanı), 2) 0–2 extra 20 N weights (Kuvvet), 3) A = wide + 2 weights vs B = narrow (Basınç, P = F / A),
+  4) a 2 N nail with a 1 mm² tip vs the 60 N block (Keskin uçlar). Real forces and pressures (g = 10); the depth is a simple model and
+  the notebook says so. Predictions are not saved; same saved key and shape (mission key `9-fizik/batmayan-ayakkabi`). Official list for
+  the test: `tests/data/fiz9-outcomes.json`. Backup tag `backup/before-oyun-9` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves; the design document adds 6 Nefes Teslimatı, then 7 Kas Acil Durumu
   (leg muscle capillaries, oxygen for the working muscle) and 8 Tam Tur (a full loop without guide, the map of both circulations),
