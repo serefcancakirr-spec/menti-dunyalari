@@ -25,6 +25,7 @@ import type { Mission } from '../game/mission';
 import { MentiArt, type MentiPose } from '../menti/menti-art';
 import { SceneGuard } from '../ui/Problem';
 import type { Slot } from './LabScene';
+import type { LabMood } from './LabMenti';
 
 const LabScene = lazy(() => import('./LabScene'));
 
@@ -176,12 +177,14 @@ export function LabGame({
     pose = exp!.right === predicted ? 'clap' : 'encourage';
   }
 
+  const mood: LabMood = busy ? 'watch' : phase === 'solved' ? 'happy' : 'idle';
+
   return (
-    <div className="lab" data-testid="lab-screen" data-step={step} data-phase={free ? 'free' : phase} data-measured={measured.length} data-busy={String(busy)}>
+    <div className="lab" data-testid="lab-screen" data-mood={mood} data-step={step} data-phase={free ? 'free' : phase} data-measured={measured.length} data-busy={String(busy)}>
       <div className="lab-view">
         <SceneGuard onError={onError}>
           <Suspense fallback={<div className="loading">Laboratuvar hazırlanıyor…</div>}>
-            <LabScene slots={slots} board={board} spareWeights={Math.max(0, 2 - used)} dpr={dpr} />
+            <LabScene slots={slots} board={board} spareWeights={Math.max(0, 2 - used)} dpr={dpr} mood={mood} />
           </Suspense>
         </SceneGuard>
       </div>
