@@ -50,15 +50,15 @@ async function card(page) {
   // ---------- worlds screen and start screen ----------
   await page.goto(URL + '?sinif=9');
   const w = await text(page, '[data-testid=world-9-fizik]');
-  check('grade 9: Physics "Akışkanlar" is open, a Laboratuvar world, "1 görev · 0 tamamlandı"', w.includes('Laboratuvar') && w.includes('Akışkanlar') && w.includes('1 görev · 0 tamamlandı'), w);
-  check('the note names the stage and both open worlds', (await text(page, '[data-testid=hub-note]')).includes('Oyun Aşaması 9') && (await text(page, '[data-testid=hub-note]')).includes('9. sınıf Fizik'));
+  check('grade 9: Physics "Akışkanlar" is open, a Laboratuvar world, "2 görev · 0 tamamlandı"', w.includes('Laboratuvar') && w.includes('Akışkanlar') && w.includes('2 görev · 0 tamamlandı'), w);
+  check('the note names the stage and both open worlds', (await text(page, '[data-testid=hub-note]')).includes('Oyun Aşaması 10') && (await text(page, '[data-testid=hub-note]')).includes('9. sınıf Fizik'));
   await page.click('[data-testid=world-9-fizik]');
   check('the address is ?dunya=9-fizik', page.url().endsWith('?dunya=9-fizik'));
   check('start screen: "9. sınıf · Fizik · Laboratuvar", "Akışkanlar", the lab look', (await text(page, '[data-testid=world-kicker]')) === '9. sınıf · Fizik · Laboratuvar' && (await text(page, 'h1')) === 'Akışkanlar' && (await page.getAttribute('[data-testid=title-screen]', 'class')).includes('is-lab'));
   const m1 = await text(page, M1);
   check('mission 1 "Batmayan Ayakkabı: Neden bazı ayakkabılar kara daha az batar?", new, outcome FİZ.9.3.1', m1.includes('Görev 1') && m1.includes('Batmayan Ayakkabı: Neden bazı ayakkabılar kara daha az batar?') && m1.includes('Yeni görev') && (await text(page, `${M1} [data-testid=mission-outcome]`)) === 'Öğrenme çıktısı: FİZ.9.3.1');
-  check('one start button; the archive has four places', (await page.locator('[data-testid=button-start]').count()) === 1 && (await text(page, `${M1} [data-testid=intro-archive] summary`)).includes('0/4'));
-  check('the help text explains "Tahmin et → Ölç → Sonuç"', (await text(page, '.title-help')).includes('Oyun Aşaması 9') && (await text(page, '.title-help')).includes('"Ölç"'));
+  check('two start buttons; the archive of mission 1 has four places', (await page.locator('[data-testid=button-start]').count()) === 2 && (await text(page, `${M1} [data-testid=intro-archive] summary`)).includes('0/4'));
+  check('the help text explains "Tahmin et → Ölç → Sonuç"', (await text(page, '.title-help')).includes('Oyun Aşaması 10') && (await text(page, '.title-help')).includes('"Ölç"'));
   check('nothing written by a visit', (await page.evaluate(() => localStorage.length)) === 0);
 
   // ---------- experiment 1: the faces ----------
@@ -147,7 +147,7 @@ async function card(page) {
   check('"Devam et" closes it', !(await has(page, '[data-testid=pause-overlay]')) && (await has(page, '[data-testid=lab-screen]')));
 
   await page.goto(URL + '?sinif=9');
-  check('after a refresh: "1 görev · 1 tamamlandı"', (await text(page, '[data-testid=world-9-fizik]')).includes('1 görev · 1 tamamlandı'));
+  check('after a refresh: "2 görev · 1 tamamlandı"', (await text(page, '[data-testid=world-9-fizik]')).includes('2 görev · 1 tamamlandı'));
   await page.click('[data-testid=button-grade-11]');
   check('the Biology world is not touched: "5 görev · 0 tamamlandı"', (await text(page, '[data-testid=world-11-biyoloji]')).includes('5 görev · 0 tamamlandı'));
   await page.goto(WORLD);

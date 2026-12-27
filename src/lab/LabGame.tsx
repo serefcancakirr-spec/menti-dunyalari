@@ -20,7 +20,19 @@ import {
   sinkText,
   type Experiment,
   type LabRow,
+  type Setup,
 } from '../game/lab';
+import {
+  DERINLIK_EXPERIMENTS,
+  densityText,
+  depthParts,
+  formulaText,
+  LIQUID_FREE_ROWS,
+  LIQUID_NOTES,
+  LIQUIDS,
+  liquidPressure,
+  type LiquidSetup,
+} from '../game/lab-liquid';
 import type { Mission } from '../game/mission';
 import { MentiArt, type MentiPose } from '../menti/menti-art';
 import { SceneGuard } from '../ui/Problem';
@@ -28,6 +40,18 @@ import type { Slot } from './LabScene';
 import type { LabMood } from './LabMenti';
 
 const LabScene = lazy(() => import('./LabScene'));
+
+type AnySetup = Setup | LiquidSetup;
+const isLiquid = (s: AnySetup): s is LiquidSetup => 'liquid' in s;
+
+/** The experiments of each laboratory mission: blocks on sand (mission 1) or liquids and the pressure probe (mission 2). */
+const KITS: Record<string, { kind: 'sand' | 'liquid'; experiments: Experiment<AnySetup>[]; free: LabRow<AnySetup>[]; formulaStep: number }> = {
+  'batmayan-ayakkabi': { kind: 'sand', experiments: BATMAYAN_EXPERIMENTS, free: FREE_ROWS, formulaStep: 3 },
+  derinlik: { kind: 'liquid', experiments: DERINLIK_EXPERIMENTS, free: LIQUID_FREE_ROWS, formulaStep: 4 },
+};
+
+/** What the probe shows, or how deep the block sank (written above the set-up once it is measured). */
+const resultText = (s: AnySetup) => (isLiquid(s) ? pa(liquidPressure(s)) : sinkText(s));
 
 /** How long the set-up takes to come down and sink before the result is written (ms). */
 const MEASURE_MS = 1700;
@@ -39,7 +63,7 @@ function slotX(i: number, n: number): number {
   return (i - (n - 1) / 2) * 2.35;
 }
 
-function Notebook({ rows, measured, showPressure }: { rows: LabRow[]; measured: string[]; showPressure: boolean }) {
+function SandNotebook({ rows, measured, showPressure }: { rows: LabRow[]; measured: string[]; showPressure: boolean }) {
   const done = measured.map((id) => rows.find((r) => r.id === id)).filter((r): r is LabRow => !!r);
   return (
     <section className="lab-notebook" data-testid="lab-notebook" aria-labelledby="notebook-title">
@@ -83,6 +107,55 @@ function Notebook({ rows, measured, showPressure }: { rows: LabRow[]; measured: 
   );
 }
 
+function LiquidNotebook({ rows, measured, showFormula }: { rows: LabRow<LiquidSetup>[]; measured: string[]; showFormula: boolean }) {
+  const done = measured.map((id) => rows.find((r) => r.id === id)).filter((r): r is LabRow<LiquidSetup> => !!r);
+  return (
+    <section className="lab-notebook" data-testid="lab-notebook" aria-labelledby="notebook-title">
+      <h3 id="notebook-title">Deney defteri</h3>
+      {done.length === 0 ? (
+        <p className="lab-empty">Henüz ölçüm yok.</p>
+      ) : (
+        <div className="lab-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Düzenek</th>
+                <th scope="col">Sıvı</th>
+                <th scope="col">Derinlik</th>
+                <th scope="col">Basınç</th>
+              </tr>
+            </thead>
+            <tbody>
+              {done.map((r) => (
+                <tr key={r.id} data-testid={`notebook-${r.id}`} data-pressure={liquidPressure(r.setup)}>
+                  <th scope="row">{r.short}</th>
+                  <td>
+                    {LIQUIDS[r.setup.liquid].name}
+                    <span className="lab-m2">{densityText(r.setup.liquid)}</span>
+                  </td>
+                  <td>
+                    {depthParts(r.setup)[0]}
+                    <span className="lab-m2">{depthParts(r.setup)[1]}</span>
+                  </td>
+                  <td>{pa(liquidPressure(r.setup))}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      {showFormula && done.length > 0 && (
+        <p className="lab-formula" data-testid="lab-formula">
+          {formulaText(done[0].setup)}
+        </p>
+      )}
+      <p className="lab-small" data-testid="lab-model-note">
+        {LIQUID_NOTES.tool}
+      </p>
+    </section>
+  );
+}
+
 export function LabGame({
   mission,
   step,
@@ -102,9 +175,10 @@ export function LabGame({
   onPause: () => void;
   onError: (e: Error) => void;
 }) {
+  const kit = KITS[mission.id] ?? KITS['batmayan-ayakkabi'];
   const free = step >= mission.steps.length;
-  const exp: Experiment | null = free ? null : BATMAYAN_EXPERIMENTS[step];
-  const rows = exp ? exp.rows : FREE_ROWS;
+  const exp: Experiment<AnySetup> | null = free ? null : kit.experiments[step];
+  const rows = exp ? exp.rows : kit.free;
   const [predicted, setPredicted] = useState<number | null>(null);
   const [measured, setMeasured] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string>(rows[0].id);
@@ -146,7 +220,7 @@ export function LabGame({
       const id = freeShown ?? chosen;
       const r = rows.find((x) => x.id === id) ?? rows[0];
       const placed = freeShown !== null && (busy || measured[0] === id);
-      return [{ key: `free-${r.id}`, setup: r.setup, x: 0, placed, label: placed && !busy ? sinkText(r.setup) : undefined }];
+      return [{ key: `free-${r.id}`, setup: r.setup, x: 0, placed, label: placed && !busy ? resultText(r.setup) : undefined }];
     }
     if (phase === 'predict') return [];
     return rows
@@ -154,13 +228,20 @@ export function LabGame({
         const done = measured.includes(r.id);
         const now = r.id === chosen && (phase === 'measure' || busy);
         if (!done && !now) return null;
-        return { key: r.id, setup: r.setup, x: slotX(i, rows.length), placed: done || busy, label: done ? sinkText(r.setup) : undefined };
+        return { key: r.id, setup: r.setup, x: slotX(i, rows.length), placed: done || busy, label: done ? resultText(r.setup) : undefined };
       })
       .filter((s): s is NonNullable<typeof s> => !!s);
   }, [free, freeShown, chosen, rows, phase, measured, busy]);
-  const used = slots.reduce((n, s) => n + (s.setup.object === 'blok' ? s.setup.extra : 0), 0);
-  const knowsFormula = free || step >= 3;
-  const board = knowsFormula ? ['Basınç', 'P = F / A', '1 Pa = 1 N/m²'] : ['Basınç', 'P = ?', 'Kuvvet: N · Yüzey: m²'];
+  const used = slots.reduce((n, s) => n + (!isLiquid(s.setup) && s.setup.object === 'blok' ? s.setup.extra : 0), 0);
+  const knowsFormula = free || step >= kit.formulaStep;
+  const board =
+    kit.kind === 'liquid'
+      ? knowsFormula
+        ? ['Sıvı basıncı', 'P = h · d · g', 'h: m · d: kg/m³ · g: 10 N/kg']
+        : ['Sıvı basıncı', 'P = ?', 'Derinlik · Sıvının cinsi · Kabın şekli']
+      : knowsFormula
+        ? ['Basınç', 'P = F / A', '1 Pa = 1 N/m²']
+        : ['Basınç', 'P = ?', 'Kuvvet: N · Yüzey: m²'];
 
   let note: string;
   let pose: MentiPose = 'think';
@@ -180,11 +261,11 @@ export function LabGame({
   const mood: LabMood = busy ? 'watch' : phase === 'solved' ? 'happy' : 'idle';
 
   return (
-    <div className="lab" data-testid="lab-screen" data-mood={mood} data-step={step} data-phase={free ? 'free' : phase} data-measured={measured.length} data-busy={String(busy)}>
+    <div className="lab" data-testid="lab-screen" data-mood={mood} data-board={board.join('|')} data-step={step} data-phase={free ? 'free' : phase} data-measured={measured.length} data-busy={String(busy)}>
       <div className="lab-view">
         <SceneGuard onError={onError}>
           <Suspense fallback={<div className="loading">Laboratuvar hazırlanıyor…</div>}>
-            <LabScene slots={slots} board={board} spareWeights={Math.max(0, 2 - used)} dpr={dpr} mood={mood} />
+            <LabScene kind={kit.kind} slots={slots} board={board} spareWeights={kit.kind === 'sand' ? Math.max(0, 2 - used) : 0} dpr={dpr} mood={mood} />
           </Suspense>
         </SceneGuard>
       </div>
@@ -274,7 +355,7 @@ export function LabGame({
             <button type="button" className="start lab-measure-button" data-testid="button-measure" disabled={busy || (!free && measured.includes(chosen))} onClick={measure}>
               {busy ? 'Ölçülüyor…' : 'Ölç'}
             </button>
-            {!free && <p className="lab-small">Her ek ağırlık {EXTRA_WEIGHT / 10} kg, yani {EXTRA_WEIGHT} N.</p>}
+            {!free && kit.kind === 'sand' && <p className="lab-small">Her ek ağırlık {EXTRA_WEIGHT / 10} kg, yani {EXTRA_WEIGHT} N.</p>}
           </div>
         )}
 
@@ -312,7 +393,11 @@ export function LabGame({
           </div>
         )}
 
-        <Notebook rows={rows} measured={measured} showPressure={knowsFormula || !!exp?.showPressure} />
+        {kit.kind === 'liquid' ? (
+          <LiquidNotebook rows={rows as LabRow<LiquidSetup>[]} measured={measured} showFormula={knowsFormula} />
+        ) : (
+          <SandNotebook rows={rows as LabRow[]} measured={measured} showPressure={knowsFormula || !!exp?.showPressure} />
+        )}
       </aside>
     </div>
   );

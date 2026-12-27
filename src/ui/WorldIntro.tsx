@@ -92,8 +92,9 @@ export function WorldIntro({
           {lab ? (
             <div className="title-help">
               <p>
-                <strong>Oyun Aşaması 9.</strong> Görev 1'de bir bloğu kuma farklı yüzleriyle koy, üstüne ağırlık ekle, bir çiviyle
-                karşılaştır ve basıncın neye bağlı olduğunu bul. Her deney Menti Arşivi'ne kart ekler.
+                <strong>Oyun Aşaması 10.</strong> Görev 1'de bir bloğu kuma farklı yüzleriyle koy, üstüne ağırlık ekle, bir çiviyle
+                karşılaştır ve basıncın neye bağlı olduğunu bul. Görev 2'de dijital basınç ölçeri farklı sıvılara ve derinliklere
+                indir, sıvı basıncının neye bağlı olduğunu bul. Her deney Menti Arşivi'ne kart ekler.
               </p>
               <ul>
                 <li>Önce tahminini seç. Sonra bir düzenek seç ve "Ölç"e dokun; sonuç deney defterine yazılır.</li>

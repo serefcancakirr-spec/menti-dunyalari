@@ -36,15 +36,16 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 9: logic 94/94, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 10: logic 102/102, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, oyun10-test 50/50, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
   holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes);
   oyun6-test plays "Nefes Teslimatı" (steers to the marked air sac by `data-alv-dx/dy`, holds E / R there when `data-alv-in` is true) and
   checks the layout of the runner's step with progress put in storage before the page opens; oyun7-test plays "Kas Acil Durumu" the same way
   (E / R next to the marked muscle fibre; `data-fibre-most` = most cells given to one fibre in the sprint) and checks the sprint step's layout;
   oyun8-test plays "Tam Tur" (R in the lungs and the muscle, then builds the map with one wrong tap) and checks the first step's and the map
   window's layout (`data-signs` on the canvas = signposts shown); oyun9-test plays the Physics laboratory mission "Batmayan Ayakkabı"
-  with clicks (one wrong prediction and one wrong conclusion; `lab-screen` has `data-phase`, `data-busy`; notebook rows have `data-sink`).
+  with clicks (one wrong prediction and one wrong conclusion; `lab-screen` has `data-phase`, `data-busy`, `data-board`; notebook rows have
+  `data-sink`); oyun10-test plays mission 2 "Derinlik" the same way (notebook rows have `data-pressure`).
   The browser tests pick a mission's button inside its card (`[data-testid=mission-ilk-damla] [data-testid=button-start]`). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
@@ -97,6 +98,12 @@ Reply in the language the teacher writes in (usually Turkish).
   lab coat with goggles on the forehead and a clipboard; moods `idle` points at the tray, `watch` looks at it while measuring, `happy`
   hops with both arms up; `lab-screen` has `data-mood`). A mission with `scene: 'lab'` (App)
   shows `LabGame` instead of the 3D swimming game; no heartbeat sound, no steering keys.
+  Oyun Aşaması 10: `src/game/lab-liquid.ts` (pure: liquids alkol 800, su 1000, tuzlu su 1200 kg/m³, vessels geniş kap / ince tüp / huni,
+  `liquidPressure` = h · d · g, `formulaText`, `DERINLIK_EXPERIMENTS`, `LIQUID_FREE_ROWS`); `Experiment<S>` and `LabRow<S>` are generic.
+  `LabGame` picks the experiments by mission (`KITS`: kind `sand` or `liquid`, `formulaStep` = the step from which the board shows the
+  formula) and the notebook (`SandNotebook` / `LiquidNotebook`); `LabScene kind="liquid"` draws vessels (1 unit = 18 cm) with the
+  digital pressure probe hanging on a cable from a clamp on the rim (sensor drawn over the liquid), marks every 10 cm, a paper tag
+  and the meter on the bench with the reading.
 - `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen with one card
   per mission (`mission-<id>`: status, outcome, start button, its Menti Arşivi), "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
   "Yeni sürüm var" with "Düşük kalitede yeniden dene", "Sayfayı yenile", "Dünyalara dön"), `MissionUI.tsx` ("Tara" button,
@@ -182,7 +189,8 @@ Reply in the language the teacher writes in (usually Turkish).
 - Lab Menti redrawn (teacher: "Menti oyun içinde çok kötü duruyor"; before/after pictures approved 27 Dec 2026, uploaded on its own
   before Oyun Aşaması 10): the white egg-shaped body became a whole Menti in an open lab coat (`LabMenti.tsx`, three moods).
   Backup tag `backup/before-menti-lab` (local only).
-- Oyun Aşaması 10 planned and approved 27 Dec 2026 (not built yet): mission 2 "Derinlik: Dalgıçlar derine indikçe neden zorlanır?"
+- Oyun Aşaması 10 (planned and approved 27 Dec 2026; sample pictures approved the same day, with the probe on a cable instead of a
+  rod so it does not cover the chalkboard): mission 2 "Derinlik: Dalgıçlar derine indikçe neden zorlanır?"
   (FİZ.9.3.2; the program suggests free diving records and vurgun). Same lab and "Tahmin et → Ölç → Sonuç"; tool = a digital pressure
   probe lowered into the liquid (teacher's choice A; shows only the liquid's pressure, açık hava basıncı is mission 4; no side-wall force
   calculations, as the program says). Experiments: 1) water at 10/20/30 cm (Derinlik), 2) alcohol 800, water 1000, salt water 1200 kg/m³
@@ -192,7 +200,8 @@ Reply in the language the teacher writes in (usually Turkish).
   katına çıkar." Yoğunluk "Aynı derinlikte yoğunluğu büyük olan sıvının basıncı daha büyüktür. Tuzlu suda aynı derinlikteki basınç saf
   sudakinden fazladır." Kabın şekli "Sıvı basıncı kabın şekline, genişliğine ve sıvının miktarına bağlı değildir. Aynı sıvıda aynı
   derinlikteki bütün noktalarda basınç aynıdır." Sıvı basıncı "Durgun sıvılarda basınç P = h · d · g ile hesaplanır: h derinlik (m),
-  d sıvının yoğunluğu (kg/m³), g yer çekimi ivmesi (yaklaşık 10 N/kg)." Show sample pictures before building the rest.
+  d sıvının yoğunluğu (kg/m³), g yer çekimi ivmesi (yaklaşık 10 N/kg)." The board shows "P = h · d · g" in free measuring
+  (11 set-ups; the notebook shows the last one worked out). Mission key `9-fizik/derinlik`. Backup tag `backup/before-oyun-10` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves; the design document adds 6 Nefes Teslimatı, then 7 Kas Acil Durumu
   (leg muscle capillaries, oxygen for the working muscle) and 8 Tam Tur (a full loop without guide, the map of both circulations),
