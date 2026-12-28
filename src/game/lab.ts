@@ -65,13 +65,14 @@ export function sinkText(s: Setup): string {
   return `${mm.toLocaleString('tr-TR')} mm`;
 }
 
-export interface LabRow {
+/** One set-up of an experiment (`S`: a block or the nail in mission 1, a liquid in mission 2). */
+export interface LabRow<S = Setup> {
   id: string;
   /** what the button calls it */
   label: string;
   /** what the notebook calls it */
   short: string;
-  setup: Setup;
+  setup: S;
 }
 export interface Conclusion {
   text: string;
@@ -79,12 +80,12 @@ export interface Conclusion {
   /** why a wrong conclusion does not fit the measurements */
   why?: string;
 }
-export interface Experiment {
+export interface Experiment<S = Setup> {
   question: string;
   predictions: string[];
   /** the prediction the measurements will agree with */
   right: number;
-  rows: LabRow[];
+  rows: LabRow<S>[];
   conclude: string;
   conclusions: Conclusion[];
   /** the notebook shows the pressure column (after the third experiment found P = F / A) */
@@ -204,7 +205,7 @@ export const FREE_ROWS: LabRow[] = [
 export type LabPhase = 'predict' | 'measure' | 'conclude' | 'solved';
 
 /** Phase of an experiment from what the student has done (pure, so the test can check it). */
-export function labPhase(e: Experiment, predicted: number | null, measured: string[], solved: boolean): LabPhase {
+export function labPhase<S>(e: Experiment<S>, predicted: number | null, measured: string[], solved: boolean): LabPhase {
   if (solved) return 'solved';
   if (predicted === null) return 'predict';
   if (e.rows.some((r) => !measured.includes(r.id))) return 'measure';

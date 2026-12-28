@@ -38,7 +38,11 @@ export type CardId =
   | 'yuzey-alani'
   | 'kuvvet'
   | 'basinc'
-  | 'keskin-uclar';
+  | 'keskin-uclar'
+  | 'derinlik'
+  | 'yogunluk'
+  | 'kabin-sekli'
+  | 'sivi-basinci';
 
 export interface ArchiveCard {
   id: CardId;
@@ -197,6 +201,27 @@ export const CARDS: Record<CardId, ArchiveCard> = {
     id: 'keskin-uclar',
     name: 'Keskin uçlar',
     text: 'İğnenin ucu ve bıçağın ağzı çok küçük bir alana sahiptir. Az bir kuvvetle bile büyük basınç oluşur; bu yüzden kolay batar ve keserler.',
+  },
+  // Oyun Aşaması 10 "Derinlik" (9th grade Physics): card texts approved by the teacher with the plan (27 Dec 2026); a Physics teacher's check is welcome
+  derinlik: {
+    id: 'derinlik',
+    name: 'Derinlik',
+    text: 'Durgun bir sıvıda derine indikçe sıvı basıncı artar. Derinlik iki katına çıkarsa sıvı basıncı da iki katına çıkar.',
+  },
+  yogunluk: {
+    id: 'yogunluk',
+    name: 'Yoğunluk',
+    text: 'Aynı derinlikte yoğunluğu büyük olan sıvının basıncı daha büyüktür. Tuzlu suda aynı derinlikteki basınç saf sudakinden fazladır.',
+  },
+  'kabin-sekli': {
+    id: 'kabin-sekli',
+    name: 'Kabın şekli',
+    text: 'Sıvı basıncı kabın şekline, genişliğine ve sıvının miktarına bağlı değildir. Aynı sıvıda aynı derinlikteki bütün noktalarda basınç aynıdır.',
+  },
+  'sivi-basinci': {
+    id: 'sivi-basinci',
+    name: 'Sıvı basıncı',
+    text: 'Durgun sıvılarda basınç P = h · d · g ile hesaplanır: h derinlik (m), d sıvının yoğunluğu (kg/m³), g yer çekimi ivmesi (yaklaşık 10 N/kg).',
   },
 };
 
@@ -452,11 +477,33 @@ export const BATMAYAN: Mission = {
   scene: 'lab',
   place: 'Laboratuvar',
   lead: 'Menti laboratuvarda bir bloğu kuma koyuyor. Önce tahmin et, sonra ölç, sonra sonuç çıkar.',
-  next: 'Sıradaki görev yakında: Derinlik',
+  next: 'Sıradaki görev: Derinlik',
+};
+
+/** Oyun Aşaması 10: mission 2 of the Physics laboratory (FİZ.9.3.2); the experiments are in lab-liquid.ts. */
+export const DERINLIK: Mission = {
+  id: 'derinlik',
+  world: '9-fizik',
+  number: 2,
+  name: 'Derinlik',
+  question: 'Dalgıçlar derine indikçe neden zorlanır?',
+  outcome: { code: 'FİZ.9.3.2', text: 'Durgun sıvılarda basınca yönelik bilimsel çıkarımlarda bulunabilme' },
+  steps: [
+    { card: 'derinlik', task: 'Deney 1: Derine in', hint: 'Basınç ölçeri suyun içinde 10, 20 ve 30 cm derinliğe indir ve ölç.', goal: { lab: 0 } },
+    { card: 'yogunluk', task: 'Deney 2: Sıvıyı değiştir', hint: 'Ölçer hep 20 cm derinlikte. Alkolde, suda ve tuzlu suda ölç.', goal: { lab: 1 } },
+    { card: 'kabin-sekli', task: 'Deney 3: Kabın şekli', hint: 'Biçimi farklı üç kapta su aynı yükseklikte. Her kabın dibinde ölç.', goal: { lab: 2 } },
+    { card: 'sivi-basinci', task: 'Deney 4: Hangisi büyük?', hint: 'Derinliği ve sıvısı farklı üç düzeneği karşılaştır.', goal: { lab: 3 } },
+  ],
+  summary:
+    'Durgun sıvılarda basınç derinliğe ve sıvının yoğunluğuna bağlıdır: P = h · d · g. Kabın şekli ve sıvının miktarı basıncı değiştirmez. Dalgıçlar derine indikçe üzerlerindeki su basıncı artar; bu yüzden uygun teçhizatla ve eğitimle dalarlar, yüzeye de yavaş çıkarlar. Aksi hâlde vurgun gibi ciddi sağlık sorunları olabilir.',
+  scene: 'lab',
+  place: 'Laboratuvar',
+  lead: 'Menti dalgıçların neden zorlandığını merak ediyor. Basınç ölçeri sıvıya indir; önce tahmin et, sonra ölç, sonra sonuç çıkar.',
+  next: 'Sıradaki görev yakında: Baraj ve Su Kulesi',
 };
 
 /** The missions of every world, in order (each world's start screen lists its own). */
-export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN];
+export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN, DERINLIK];
 export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
 
 /** Short messages Menti shows in the heart (Oyun Aşaması 5). The heart sound note was approved on 16 Dec 2026. */

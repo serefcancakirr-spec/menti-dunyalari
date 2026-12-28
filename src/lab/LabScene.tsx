@@ -18,12 +18,14 @@ import {
   SRGBColorSpace,
 } from 'three';
 import { FACES, NAIL_LENGTH, sinkOf, type Setup } from '../game/lab';
+import { LIQUIDS, VESSEL_HEIGHT, type LiquidSetup, type VesselId } from '../game/lab-liquid';
 import { LabMenti, type LabMood } from './LabMenti';
 import { runtime } from '../game/runtime';
 
 export interface Slot {
   key: string;
-  setup: Setup;
+  /** a block or the nail on sand (mission 1), or a vessel with a liquid and the pressure probe (mission 2) */
+  setup: Setup | LiquidSetup;
   x: number;
   placed: boolean;
   /** shown above the object once it is measured, e.g. "12 mm" */
@@ -201,11 +203,222 @@ function WeightDisc({ y }: { y: number }) {
   );
 }
 
+/* ---------- Oyun Aşaması 10: vessels with a liquid and the digital pressure probe ---------- */
+
+/** Vessels are drawn at 1 unit = 18 cm (the sand tray is 1 unit = 10 cm), so a 44 cm vessel fits under the chalkboard. */
+const CM = 0.055;
+const VH = VESSEL_HEIGHT * CM;
+/** the vessels stand a little right of the tray's place, away from the chalkboard */
+const VESSEL_SHIFT = 0.3;
+/** Radius of each vessel at the bottom and at the top (the box is a wide rectangular tank). */
+const SHAPE: Record<VesselId, { bottom: number; top: number }> = {
+  genis: { bottom: 0.82, top: 0.82 },
+  tup: { bottom: 0.15, top: 0.15 },
+  huni: { bottom: 0.22, top: 0.86 },
+};
+const radiusAt = (v: VesselId, y: number) => SHAPE[v].bottom + (SHAPE[v].top - SHAPE[v].bottom) * (y / VH);
+
+function tagTexture(text: string): { texture: CanvasTexture; aspect: number } {
+  const font = '700 52px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif';
+  const probe = document.createElement('canvas').getContext('2d')!;
+  probe.font = font;
+  const w = Math.ceil(probe.measureText(text).width) + 40;
+  const texture = canvasTexture(w, 76, (g) => {
+    g.fillStyle = '#fffdf4';
+    g.fillRect(0, 0, w, 76);
+    g.strokeStyle = '#7d93a0';
+    g.lineWidth = 4;
+    g.strokeRect(2, 2, w - 4, 72);
+    g.font = font;
+    g.fillStyle = '#1d3566';
+    g.textAlign = 'center';
+    g.textBaseline = 'middle';
+    g.fillText(text, w / 2, 40);
+  });
+  return { texture, aspect: w / 76 };
+}
+
+/** The liquid's name on a paper tag stuck on the glass. */
+function Tag({ text, x, y, z }: { text: string; x: number; y: number; z: number }) {
+  const { texture, aspect } = useMemo(() => tagTexture(text), [text]);
+  useEffect(() => () => texture.dispose(), [texture]);
+  const h = 0.27;
+  return (
+    <mesh position={[x, y, z]} renderOrder={4}>
+      <planeGeometry args={[h * aspect, h]} />
+      <meshBasicMaterial map={texture} toneMapped={false} />
+    </mesh>
+  );
+}
+
+function Glass({ v, h }: { v: VesselId; h: number }) {
+  if (v === 'genis') {
+    const w = SHAPE.genis.top * 2;
+    return (
+      <group position={[0, h / 2, 0]}>
+        <mesh renderOrder={3}>
+          <boxGeometry args={[w, h, 1.1]} />
+          <meshPhysicalMaterial color="#dff6f8" transparent opacity={0.18} roughness={0.05} depthWrite={false} />
+        </mesh>
+        <lineSegments renderOrder={3}>
+          <edgesGeometry args={[new BoxGeometry(w, h, 1.1)]} />
+          <lineBasicMaterial color="#8fbfc4" />
+        </lineSegments>
+      </group>
+    );
+  }
+  const { bottom, top } = SHAPE[v];
+  const r = (y: number) => bottom + (top - bottom) * (y / VH);
+  return (
+    <group>
+      <mesh position={[0, h / 2, 0]} renderOrder={3}>
+        <cylinderGeometry args={[r(h), bottom, h, 40, 1, true]} />
+        <meshPhysicalMaterial color="#dff6f8" transparent opacity={0.2} roughness={0.05} depthWrite={false} side={2} />
+      </mesh>
+      <mesh position={[0, h, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[r(h), 0.018, 8, 40]} />
+        <meshStandardMaterial color="#a9d3d8" roughness={0.2} />
+      </mesh>
+      <mesh position={[0, 0.02, 0]}>
+        <cylinderGeometry args={[bottom + 0.03, bottom + 0.05, 0.04, 40]} />
+        <meshStandardMaterial color="#a9d3d8" roughness={0.3} />
+      </mesh>
+    </group>
+  );
+}
+
+function Liquid({ s }: { s: LiquidSetup }) {
+  const h = s.level * CM;
+  const color = LIQUIDS[s.liquid].color;
+  if (s.vessel === 'genis') {
+    const w = SHAPE.genis.top * 2 - 0.04;
+    return (
+      <mesh position={[0, h / 2 + 0.01, 0]} renderOrder={1}>
+        <boxGeometry args={[w, h, 1.06]} />
+        <meshStandardMaterial color={color} transparent opacity={0.66} roughness={0.15} depthWrite={false} />
+      </mesh>
+    );
+  }
+  return (
+    <mesh position={[0, h / 2 + 0.01, 0]} renderOrder={1}>
+      <cylinderGeometry args={[radiusAt(s.vessel, h) - 0.02, SHAPE[s.vessel].bottom - 0.02, h, 40]} />
+      <meshStandardMaterial color={color} transparent opacity={0.66} roughness={0.15} depthWrite={false} />
+    </mesh>
+  );
+}
+
+/** The sensor of the digital pressure probe (the group's origin is its pressure-sensitive face). */
+function Sensor() {
+  return (
+    <group>
+      {/* drawn after the liquid, so it stays clear inside it */}
+      <mesh position={[0, 0.04, 0]} renderOrder={5}>
+        <cylinderGeometry args={[0.095, 0.11, 0.1, 20]} />
+        <meshStandardMaterial color="#ff8a2e" emissive="#ff7a1a" emissiveIntensity={0.45} roughness={0.4} transparent depthTest={false} />
+      </mesh>
+      <mesh position={[0, -0.004, 0]} renderOrder={5}>
+        <cylinderGeometry args={[0.095, 0.095, 0.012, 20]} />
+        <meshStandardMaterial color="#2f363c" roughness={0.6} transparent depthTest={false} />
+      </mesh>
+    </group>
+  );
+}
+
+/** The meter box on the bench in front of the vessel; its reading is the label above it. */
+function Meter({ z, label }: { z: number; label?: string }) {
+  return (
+    <group position={[0, 0, z]}>
+      <mesh position={[0, 0.16, 0]} rotation={[-0.35, 0, 0]}>
+        <boxGeometry args={[0.62, 0.32, 0.12]} />
+        <meshStandardMaterial color="#2c6866" roughness={0.45} />
+      </mesh>
+      <mesh position={[0, 0.17, 0.065]} rotation={[-0.35, 0, 0]}>
+        <planeGeometry args={[0.48, 0.2]} />
+        <meshStandardMaterial color={label ? '#bff0d8' : '#1f3a3c'} emissive={label ? '#6fd6a6' : '#000000'} emissiveIntensity={label ? 0.4 : 0} />
+      </mesh>
+      {label && <Label text={label} y={0.2} />}
+    </group>
+  );
+}
+
+function VesselObject({ slot }: { slot: Slot }) {
+  const s = slot.setup as LiquidSetup;
+  const probe = useRef<Group>(null);
+  const cable = useRef<Group>(null);
+  const surface = s.level * CM;
+  const up = Math.min(VH - 0.12, surface + 0.18);
+  const down = (s.level - s.depth) * CM;
+  const top = VH + 0.06;
+  const t = useRef(slot.placed ? 1 : 0);
+  useFrame((_, dt) => {
+    const target = slot.placed ? 1 : 0;
+    const d = Math.min(dt, 0.05) * 0.9;
+    t.current = target > t.current ? Math.min(target, t.current + d) : Math.max(target, t.current - d * 2);
+    const k = t.current * t.current * (3 - 2 * t.current);
+    const y = up + (down - up) * k + (t.current === 0 ? Math.sin(runtime.time * 2.2) * 0.02 : 0);
+    if (probe.current) probe.current.position.y = y;
+    if (cable.current) {
+      cable.current.position.y = (top + y + 0.08) / 2;
+      cable.current.scale.y = Math.max(0.01, top - y - 0.08);
+    }
+  });
+  const px = s.vessel === 'genis' ? -0.3 : 0;
+  const rimZ = s.vessel === 'genis' ? 0 : 0;
+  const rimX = s.vessel === 'genis' ? px : -radiusAt(s.vessel, VH);
+  const front = s.vessel === 'genis' ? 0.56 : SHAPE[s.vessel].bottom + 0.02;
+  // the tag sits on the glass near the bottom, right of the probe (the funnel's wall leans out, so further forward there)
+  const tagY = s.vessel === 'genis' ? 0.3 : surface - 0.3;
+  const tagX = s.vessel === 'genis' ? 0.38 : 0;
+  const tagZ = (s.vessel === 'genis' ? 0.56 : radiusAt(s.vessel, tagY)) + 0.01;
+  return (
+    <group position={[slot.x + VESSEL_SHIFT, 0, -0.2]}>
+      <Liquid s={s} />
+      <Glass v={s.vessel} h={VH} />
+      <Tag text={LIQUIDS[s.liquid].name} x={tagX} y={tagY} z={tagZ} />
+      {/* the probe hangs on a thin cable from a clamp on the rim; marks on the glass every 10 cm under the surface */}
+      <group position={[rimX, top, rimZ]}>
+        <mesh>
+          <boxGeometry args={[0.22, 0.14, 0.2]} />
+          <meshStandardMaterial color="#2c6866" roughness={0.45} />
+        </mesh>
+      </group>
+      {s.vessel !== 'genis' && (
+        <mesh position={[(rimX + px) / 2, top + 0.02, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.025, 0.025, Math.abs(px - rimX), 8]} />
+          <meshStandardMaterial color="#2c6866" roughness={0.45} />
+        </mesh>
+      )}
+      <group ref={cable} position={[px, top, 0]}>
+        <mesh renderOrder={5}>
+          <cylinderGeometry args={[0.014, 0.014, 1, 6]} />
+          <meshStandardMaterial color="#2f363c" roughness={0.6} transparent depthTest={false} />
+        </mesh>
+      </group>
+      <group ref={probe} position={[px, up, 0]}>
+        <Sensor />
+      </group>
+      {s.vessel === 'genis' &&
+        [10, 20, 30].filter((cm) => cm < s.level).map((cm) => (
+          <mesh key={cm} position={[-SHAPE.genis.top + 0.1, surface - cm * CM, 0.565]} renderOrder={4}>
+            <planeGeometry args={[0.16, 0.025]} />
+            <meshBasicMaterial color="#1d3566" />
+          </mesh>
+        ))}
+      <Meter z={front + 0.45} label={slot.label} />
+    </group>
+  );
+}
+
 /** A block, or the nail, sinking into the sand. The group's y = 0 is where the object touches the sand. */
 function SlotObject({ slot }: { slot: Slot }) {
+  if ('liquid' in slot.setup) return <VesselObject slot={slot} />;
+  return <SandObject slot={slot} setup={slot.setup} />;
+}
+
+function SandObject({ slot, setup }: { slot: Slot; setup: Setup }) {
   const g = useRef<Group>(null);
   const brick = useMemo(brickTexture, []);
-  const sink = sinkOf(slot.setup) / 100;
+  const sink = sinkOf(setup) / 100;
   // 0 = in the air, 1 = on the sand, 2 = sunk
   const t = useRef(slot.placed ? 2 : 0);
   useFrame((_, dt) => {
@@ -217,7 +430,7 @@ function SlotObject({ slot }: { slot: Slot }) {
     const y = k <= 1 ? LIFT * (1 - ease(k)) : -sink * ease(k - 1);
     if (g.current) g.current.position.y = SAND_TOP + y + (k === 0 ? Math.sin(runtime.time * 2.2) * 0.03 : 0);
   });
-  if (slot.setup.object === 'civi') {
+  if (setup.object === 'civi') {
     const len = NAIL_LENGTH / 100;
     return (
       <group position={[slot.x, SAND_TOP + LIFT, 0]} ref={g}>
@@ -241,7 +454,7 @@ function SlotObject({ slot }: { slot: Slot }) {
       </group>
     );
   }
-  const [w, h, dd] = FACES[slot.setup.face].size.map((v) => v / 10);
+  const [w, h, dd] = FACES[setup.face].size.map((v) => v / 10);
   return (
     <group position={[slot.x, SAND_TOP + LIFT, 0]} ref={g}>
       <mesh position={[0, h / 2, 0]}>
@@ -252,10 +465,10 @@ function SlotObject({ slot }: { slot: Slot }) {
         <edgesGeometry args={[new BoxGeometry(w, h, dd)]} />
         <lineBasicMaterial color="#6e2a17" />
       </lineSegments>
-      {Array.from({ length: slot.setup.extra }, (_, i) => (
+      {Array.from({ length: setup.extra }, (_, i) => (
         <WeightDisc key={i} y={h + i * 0.21} />
       ))}
-      {slot.label && <Label text={slot.label} y={h + slot.setup.extra * 0.21 + 0.45} />}
+      {slot.label && <Label text={slot.label} y={h + setup.extra * 0.21 + 0.45} />}
     </group>
   );
 }
@@ -448,7 +661,21 @@ function CameraAim() {
   return null;
 }
 
-export default function LabScene({ slots, board, spareWeights, dpr, mood = 'idle' }: { slots: Slot[]; board: string[]; spareWeights: number; dpr: number; mood?: LabMood }) {
+export default function LabScene({
+  kind = 'sand',
+  slots,
+  board,
+  spareWeights,
+  dpr,
+  mood = 'idle',
+}: {
+  kind?: 'sand' | 'liquid';
+  slots: Slot[];
+  board: string[];
+  spareWeights: number;
+  dpr: number;
+  mood?: LabMood;
+}) {
   const boardKey = useMemo(() => board, [board.join('|')]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <Canvas data-testid="lab-canvas" dpr={dpr} camera={{ fov: 38, near: 0.1, far: 120 }} gl={{ antialias: true }} onCreated={({ scene }) => (scene.background = new Color('#dfeae7'))}>
@@ -459,9 +686,13 @@ export default function LabScene({ slots, board, spareWeights, dpr, mood = 'idle
       <directionalLight position={[-6, 4, 3]} intensity={0.5} color="#dff3ff" />
       <Room board={boardKey} />
       <Bench />
-      <Tray />
-      <Ruler />
-      <Spares weights={spareWeights} />
+      {kind === 'sand' && (
+        <>
+          <Tray />
+          <Ruler />
+          <Spares weights={spareWeights} />
+        </>
+      )}
       {slots.map((s) => (
         <SlotObject key={s.key} slot={s} />
       ))}
