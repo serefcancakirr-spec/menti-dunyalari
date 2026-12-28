@@ -42,7 +42,11 @@ export type CardId =
   | 'derinlik'
   | 'yogunluk'
   | 'kabin-sekli'
-  | 'sivi-basinci';
+  | 'sivi-basinci'
+  | 'su-kulesi'
+  | 'baraj'
+  | 'hidrolik'
+  | 'bilesik-kaplar';
 
 export interface ArchiveCard {
   id: CardId;
@@ -223,6 +227,27 @@ export const CARDS: Record<CardId, ArchiveCard> = {
     name: 'Sıvı basıncı',
     text: 'Durgun sıvılarda basınç P = h · d · g ile hesaplanır: h derinlik (m), d sıvının yoğunluğu (kg/m³), g yer çekimi ivmesi (yaklaşık 10 N/kg).',
   },
+  // Oyun Aşaması 11 (Baraj ve Su Kulesi), texts approved by the teacher with the plan on 28 Dec 2026
+  'su-kulesi': {
+    id: 'su-kulesi',
+    name: 'Su kulesi',
+    text: 'Musluktaki su basıncı, depodaki su yüzeyi ile musluk arasındaki yükseklik farkına bağlıdır. Bu yüzden su depoları yükseğe kurulur. Çok yüksek katlara su çıkarmak için ayrıca pompa (hidrofor) gerekebilir.',
+  },
+  baraj: {
+    id: 'baraj',
+    name: 'Baraj',
+    text: 'Su, baraj duvarına da basınç yapar ve bu basınç derine indikçe artar. Bu yüzden baraj duvarları altta daha kalın yapılır. Duvara yapılan basınç gölün büyüklüğüne değil suyun derinliğine bağlıdır.',
+  },
+  hidrolik: {
+    id: 'hidrolik',
+    name: 'Hidrolik sistem',
+    text: 'Kapalı bir kaptaki sıvıya uygulanan basınç sıvının her yerine aynen iletilir. Büyük pistonun alanı kaç katsa kuvvet o kadar kat büyür, ama büyük piston o kadar kat az yol alır. Hidrolik kriko, araç frenleri ve berber koltuğu böyle çalışır.',
+  },
+  'bilesik-kaplar': {
+    id: 'bilesik-kaplar',
+    name: 'Bileşik kaplar',
+    text: 'Altları birbirine bağlı kaplarda durgun su, kapların şekli ne olursa olsun her kolda aynı yüksekliğe çıkar. Çaydanlığın emziği, inşaatta kullanılan hortum su terazisi ve şehirlerin su şebekesi bu sayede çalışır.',
+  },
 };
 
 export interface MissionStep {
@@ -276,6 +301,8 @@ export interface Mission {
    * map that lights up on the way, and at the end the student builds the map of the blood's way.
    */
   tour?: boolean;
+  /** Baraj ve Su Kulesi (Oyun Aşaması 11, teacher's choice A): the student picks the order of the laboratory's stations. */
+  pick?: boolean;
 }
 
 export const ILK_DAMLA: Mission = {
@@ -499,11 +526,33 @@ export const DERINLIK: Mission = {
   scene: 'lab',
   place: 'Laboratuvar',
   lead: 'Menti dalgıçların neden zorlandığını merak ediyor. Basınç ölçeri sıvıya indir; önce tahmin et, sonra ölç, sonra sonuç çıkar.',
-  next: 'Sıradaki görev yakında: Baraj ve Su Kulesi',
+  next: 'Sıradaki görev: Baraj ve Su Kulesi',
+};
+
+export const BARAJ: Mission = {
+  id: 'baraj-ve-su-kulesi',
+  world: '9-fizik',
+  number: 3,
+  name: 'Baraj ve Su Kulesi',
+  question: 'Sıvı basıncı günlük hayatta nasıl işimize yarar?',
+  outcome: { code: 'FİZ.9.3.3', text: 'Sıvılarda basıncın kullanıldığı günlük hayat örneklerine ilişkin sorgulama yapabilme' },
+  steps: [
+    { card: 'su-kulesi', task: 'Su kulesi', hint: 'Üç evin musluğunda su basıncını ölç.', goal: { lab: 0 } },
+    { card: 'baraj', task: 'Baraj', hint: 'Basınç ölçeri baraj duvarına daya; farklı derinliklerde ve iki gölde ölç.', goal: { lab: 1 } },
+    { card: 'hidrolik', task: 'Hidrolik kaldıraç', hint: 'Küçük şırıngaya bastır; öteki pistonun kuvvetini ve ne kadar yükseldiğini ölç.', goal: { lab: 2 } },
+    { card: 'bilesik-kaplar', task: 'Bileşik kaplar', hint: 'Altları bağlı kaplara su dök; her koldaki su yüksekliğini ölç.', goal: { lab: 3 } },
+  ],
+  summary:
+    'Sıvı basıncı günlük hayatın her yerinde: su depoları yükseğe kurulur, çünkü musluktaki basıncı yükseklik farkı belirler. Baraj duvarları derindeki büyük basınca dayanmak için altta kalındır. Hidrolik sistemler basıncı sıvının her yerine iletir; küçük bir kuvvetle ağır yükler kaldırılır, ama büyük piston az yol alır. Bileşik kaplarda su her kolda aynı yüksekliğe çıkar.',
+  scene: 'lab',
+  place: 'Laboratuvar',
+  lead: 'Menti sıvı basıncının günlük hayatta nerelerde kullanıldığını merak ediyor. Dört istasyondan istediğini seç; önce tahmin et, sonra ölç, sonra bulduğun bilgilerden doğru olanı seç.',
+  next: 'Sıradaki görev yakında: Açık hava basıncı',
+  pick: true,
 };
 
 /** The missions of every world, in order (each world's start screen lists its own). */
-export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN, DERINLIK];
+export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN, DERINLIK, BARAJ];
 export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
 
 /** Short messages Menti shows in the heart (Oyun Aşaması 5). The heart sound note was approved on 16 Dec 2026. */

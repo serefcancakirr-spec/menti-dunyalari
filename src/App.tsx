@@ -103,6 +103,11 @@ export default function App() {
   const afterCard = useRef('');
   const stepRef = useRef(step);
   stepRef.current = step;
+  // Oyun Aşaması 11: in a mission where the student picks the order (Baraj ve Su Kulesi), the steps finished so far;
+  // `step` is then how many are finished
+  const [picked, setPicked] = useState<number[]>([]);
+  const pickedRef = useRef(picked);
+  pickedRef.current = picked;
   const savedRef = useRef(saved);
   savedRef.current = saved;
   const found = useCallback((id: CardId) => !!saved.progress.archive[id], [saved]);
@@ -132,12 +137,15 @@ export default function App() {
       runtime.paused = true;
       runtime.want = null;
       const date = new Date().toISOString();
+      const done = mission.pick ? [...pickedRef.current.filter((x) => x !== s), s] : [];
+      const last = mission.pick ? done.length === mission.steps.length : s === mission.steps.length - 1;
       let p = withCard(savedRef.current.progress, st.card, date);
-      if (s === mission.steps.length - 1) p = withMission(p, missionKey(mission.world, mission.id), date);
+      if (last) p = withMission(p, missionKey(mission.world, mission.id), date);
       const store = deviceStore();
       if (savedRef.current.readable) saveProgress(store, p);
       setSaved({ progress: p, readable: savedRef.current.readable });
-      setStep(s + 1);
+      if (mission.pick) setPicked(done);
+      setStep(mission.pick ? done.length : s + 1);
       setModal({ kind: 'card', card: st.card });
     },
     [mission],
@@ -337,7 +345,11 @@ export default function App() {
     setModal(null);
     afterCard.current = '';
     const first = firstStep(m, (id) => !!savedRef.current.progress.archive[id]);
-    setStep(first);
+    // a mission with stations goes on with the stations whose cards are still missing (all of them once it is finished)
+    const had = m.steps.map((st, i) => (savedRef.current.progress.archive[st.card] ? i : -1)).filter((i) => i >= 0);
+    const resumed = m.pick && had.length < m.steps.length ? had : [];
+    setPicked(resumed);
+    setStep(m.pick ? resumed.length : first);
     if (m.breath && isRunner(m.steps[first])) runnerStarts();
     else if (m.muscle && isSprint(m.steps[first])) sprintStarts();
     else if (m.tour && isMap(m.steps[first])) {
@@ -462,6 +474,7 @@ export default function App() {
             key={`${attempt}-${step}`}
             mission={mission}
             step={step}
+            done={mission.pick ? picked : undefined}
             found={foundCount}
             dpr={auto.quality === 'low' ? 1 : Math.min(window.devicePixelRatio || 1, 1.5)}
             onSolved={(s) => finishStep(s)}

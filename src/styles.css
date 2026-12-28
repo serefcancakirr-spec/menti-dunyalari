@@ -479,6 +479,11 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .lab-choice:focus-visible, .lab-tools button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .lab-choice.is-picked { border-color: var(--accent); background: rgba(91, 224, 220, 0.16); box-shadow: inset 0 0 0 1px var(--accent); }
 .lab-choice.is-done { color: #bdf5cf; border-color: rgba(143, 240, 176, 0.4); background: rgba(143, 240, 176, 0.08); cursor: default; }
+.lab-station { display: grid; gap: 4px; }
+.lab-station strong { font-size: 1.05rem; }
+.lab-station span { color: #b9c9dc; font-size: 0.95rem; }
+.lab-station.is-done span { color: #bdf5cf; }
+.lab-back { justify-self: start; min-height: 44px; }
 .lab-choice.is-wrong { color: #ffc7bd; border-color: rgba(255, 138, 120, 0.55); background: rgba(255, 138, 120, 0.1); text-decoration: line-through; cursor: default; }
 .lab-choice.is-right { color: #0b2a17; border-color: #8ff0b0; background: #8ff0b0; font-weight: 700; }
 .lab-choice:disabled { opacity: 1; }

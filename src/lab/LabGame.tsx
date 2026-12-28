@@ -33,6 +33,19 @@ import {
   liquidPressure,
   type LiquidSetup,
 } from '../game/lab-liquid';
+import {
+  DAILY_COLUMNS,
+  DAILY_EXPERIMENTS,
+  DAILY_FREE_ROWS,
+  DAILY_NOTES,
+  dailyCells,
+  dailyPressure,
+  dailyResult,
+  STATION_IDS,
+  STATIONS,
+  type DailySetup,
+  type StationId,
+} from '../game/lab-daily';
 import type { Mission } from '../game/mission';
 import { MentiArt, type MentiPose } from '../menti/menti-art';
 import { SceneGuard } from '../ui/Problem';
@@ -41,17 +54,31 @@ import type { LabMood } from './LabMenti';
 
 const LabScene = lazy(() => import('./LabScene'));
 
-type AnySetup = Setup | LiquidSetup;
+type AnySetup = Setup | LiquidSetup | DailySetup;
 const isLiquid = (s: AnySetup): s is LiquidSetup => 'liquid' in s;
+const isDaily = (s: AnySetup): s is DailySetup => 'station' in s;
 
-/** The experiments of each laboratory mission: blocks on sand (mission 1) or liquids and the pressure probe (mission 2). */
-const KITS: Record<string, { kind: 'sand' | 'liquid'; experiments: Experiment<AnySetup>[]; free: LabRow<AnySetup>[]; formulaStep: number }> = {
+type Kind = 'sand' | 'liquid' | 'daily';
+/**
+ * The experiments of each laboratory mission: blocks on sand (mission 1), liquids and the pressure probe (mission 2),
+ * or the four stations of everyday uses (mission 3, the student picks the order).
+ */
+const KITS: Record<string, { kind: Kind; experiments: Experiment<AnySetup>[]; free: LabRow<AnySetup>[]; formulaStep: number }> = {
   'batmayan-ayakkabi': { kind: 'sand', experiments: BATMAYAN_EXPERIMENTS, free: FREE_ROWS, formulaStep: 3 },
   derinlik: { kind: 'liquid', experiments: DERINLIK_EXPERIMENTS, free: LIQUID_FREE_ROWS, formulaStep: 4 },
+  'baraj-ve-su-kulesi': { kind: 'daily', experiments: DAILY_EXPERIMENTS, free: DAILY_FREE_ROWS, formulaStep: 0 },
 };
 
 /** What the probe shows, or how deep the block sank (written above the set-up once it is measured). */
-const resultText = (s: AnySetup) => (isLiquid(s) ? pa(liquidPressure(s)) : sinkText(s));
+const resultText = (s: AnySetup) => (isDaily(s) ? dailyResult(s) : isLiquid(s) ? pa(liquidPressure(s)) : sinkText(s));
+
+/** The chalkboard at each station of mission 3 (null = choosing a station, or free measuring). */
+function dailyBoard(station: StationId | null): string[] {
+  if (station === 'kule' || station === 'baraj') return [STATIONS[station].name, 'P = h · d · g', 'Su: d = 1.000 kg/m³ · g = 10 N/kg'];
+  if (station === 'hidrolik') return [STATIONS.hidrolik.name, 'P = F / A', 'F: N · A: m² · 1 m² = 10.000 cm²'];
+  if (station === 'bilesik') return [STATIONS.bilesik.name, 'h = ?', 'Kolların biçimi farklı'];
+  return ['Günlük hayatta', 'sıvı basıncı', 'Kule · Baraj · Kriko · Çaydanlık'];
+}
 
 /** How long the set-up takes to come down and sink before the result is written (ms). */
 const MEASURE_MS = 1700;
@@ -156,9 +183,56 @@ function LiquidNotebook({ rows, measured, showFormula }: { rows: LabRow<LiquidSe
   );
 }
 
+function DailyNotebook({ rows, measured }: { rows: LabRow<DailySetup>[]; measured: string[] }) {
+  const all = measured.map((id) => rows.find((r) => r.id === id)).filter((r): r is LabRow<DailySetup> => !!r);
+  // one station at a time (in free measuring: the station of the newest measurement)
+  const station = all.length > 0 ? all[0].setup.station : rows[0].setup.station;
+  const done = all.filter((r) => r.setup.station === station);
+  const note = station === 'hidrolik' ? DAILY_NOTES.lift : station === 'bilesik' ? DAILY_NOTES.ruler : DAILY_NOTES.tool;
+  return (
+    <section className="lab-notebook" data-testid="lab-notebook" aria-labelledby="notebook-title">
+      <h3 id="notebook-title">Deney defteri</h3>
+      {done.length === 0 ? (
+        <p className="lab-empty">Henüz ölçüm yok.</p>
+      ) : (
+        <div className="lab-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                {DAILY_COLUMNS[station].map((c) => (
+                  <th key={c} scope="col">
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {done.map((r) => (
+                <tr key={r.id} data-testid={`notebook-${r.id}`} data-pressure={dailyPressure(r.setup) ?? undefined} data-result={dailyResult(r.setup)}>
+                  <th scope="row">{r.short}</th>
+                  {dailyCells(r.setup).map(([main, small], i) => (
+                    <td key={i}>
+                      {main}
+                      {small && <span className="lab-m2">{small}</span>}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="lab-small" data-testid="lab-model-note">
+        {note}
+      </p>
+    </section>
+  );
+}
+
 export function LabGame({
   mission,
   step,
+  done,
   found,
   dpr,
   onSolved,
@@ -168,6 +242,8 @@ export function LabGame({
 }: {
   mission: Mission;
   step: number;
+  /** a mission whose stations the student picks: the steps finished so far (then `step` is how many) */
+  done?: number[];
   found: number;
   dpr: number;
   onSolved: (step: number) => void;
@@ -177,11 +253,20 @@ export function LabGame({
 }) {
   const kit = KITS[mission.id] ?? KITS['batmayan-ayakkabi'];
   const free = step >= mission.steps.length;
-  const exp: Experiment<AnySetup> | null = free ? null : kit.experiments[step];
+  // Baraj ve Su Kulesi: which station the student is looking into (null: still choosing)
+  const [station, setStation] = useState<number | null>(null);
+  const picking = !!done && !free && station === null;
+  const index = done ? station : step;
+  const exp: Experiment<AnySetup> | null = free || index === null ? null : kit.experiments[index];
   const rows = exp ? exp.rows : kit.free;
   const [predicted, setPredicted] = useState<number | null>(null);
   const [measured, setMeasured] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string>(rows[0].id);
+  const pickStation = (i: number | null) => {
+    setStation(i);
+    setPredicted(null);
+    setChosen((i === null ? kit.free : kit.experiments[i].rows)[0].id);
+  };
   const [busy, setBusy] = useState(false);
   const [wrong, setWrong] = useState<number[]>([]);
   const [solved, setSolved] = useState(false);
@@ -210,7 +295,7 @@ export function LabGame({
     if (!exp || solved || wrong.includes(i)) return;
     if (exp.conclusions[i].ok) {
       setSolved(true);
-      timer.current = window.setTimeout(() => onSolved(step), SOLVED_MS);
+      timer.current = window.setTimeout(() => onSolved(index ?? step), SOLVED_MS);
     } else setWrong((w) => [...w, i]);
   };
 
@@ -222,7 +307,7 @@ export function LabGame({
       const placed = freeShown !== null && (busy || measured[0] === id);
       return [{ key: `free-${r.id}`, setup: r.setup, x: 0, placed, label: placed && !busy ? resultText(r.setup) : undefined }];
     }
-    if (phase === 'predict') return [];
+    if (picking || phase === 'predict') return [];
     return rows
       .map((r, i) => {
         const done = measured.includes(r.id);
@@ -231,11 +316,17 @@ export function LabGame({
         return { key: r.id, setup: r.setup, x: slotX(i, rows.length), placed: done || busy, label: done ? resultText(r.setup) : undefined };
       })
       .filter((s): s is NonNullable<typeof s> => !!s);
-  }, [free, freeShown, chosen, rows, phase, measured, busy]);
-  const used = slots.reduce((n, s) => n + (!isLiquid(s.setup) && s.setup.object === 'blok' ? s.setup.extra : 0), 0);
+  }, [free, freeShown, chosen, rows, phase, measured, busy, picking]);
+  const used = slots.reduce((n, s) => n + (!isLiquid(s.setup) && !isDaily(s.setup) && s.setup.object === 'blok' ? s.setup.extra : 0), 0);
   const knowsFormula = free || step >= kit.formulaStep;
+  const stationId: StationId | null = kit.kind !== 'daily' ? null : free ? null : index === null ? null : STATION_IDS[index];
+  // what the bench shows in mission 3: the station being looked into, in free measuring the chosen set-up's station
+  const shown: StationId | null =
+    kit.kind !== 'daily' ? null : free ? ((rows.find((r) => r.id === (freeShown ?? chosen)) ?? rows[0]).setup as DailySetup).station : stationId;
   const board =
-    kit.kind === 'liquid'
+    kit.kind === 'daily'
+      ? dailyBoard(stationId)
+      : kit.kind === 'liquid'
       ? knowsFormula
         ? ['Sıvı basıncı', 'P = h · d · g', 'h: m · d: kg/m³ · g: 10 N/kg']
         : ['Sıvı basıncı', 'P = ?', 'Derinlik · Sıvının cinsi · Kabın şekli']
@@ -248,6 +339,9 @@ export function LabGame({
   if (free) {
     note = LAB_NOTES.free;
     pose = 'cheer';
+  } else if (picking) {
+    note = DAILY_NOTES.pick;
+    pose = 'point';
   } else if (phase === 'predict') note = LAB_NOTES.predict;
   else if (phase === 'measure') note = busy ? 'Ölçülüyor…' : measured.length === 0 ? LAB_NOTES.measure : LAB_NOTES.left(left);
   else if (phase === 'solved') {
@@ -261,11 +355,11 @@ export function LabGame({
   const mood: LabMood = busy ? 'watch' : phase === 'solved' ? 'happy' : 'idle';
 
   return (
-    <div className="lab" data-testid="lab-screen" data-mood={mood} data-board={board.join('|')} data-step={step} data-phase={free ? 'free' : phase} data-measured={measured.length} data-busy={String(busy)}>
+    <div className="lab" data-testid="lab-screen" data-mood={mood} data-board={board.join('|')} data-step={step} data-station={shown ?? undefined} data-phase={free ? 'free' : picking ? 'pick' : phase} data-measured={measured.length} data-busy={String(busy)}>
       <div className="lab-view">
         <SceneGuard onError={onError}>
           <Suspense fallback={<div className="loading">Laboratuvar hazırlanıyor…</div>}>
-            <LabScene kind={kit.kind} slots={slots} board={board} spareWeights={kit.kind === 'sand' ? Math.max(0, 2 - used) : 0} dpr={dpr} mood={mood} />
+            <LabScene kind={kit.kind} station={shown} slots={slots} board={board} spareWeights={kit.kind === 'sand' ? Math.max(0, 2 - used) : 0} dpr={dpr} mood={mood} />
           </Suspense>
         </SceneGuard>
       </div>
@@ -274,9 +368,10 @@ export function LabGame({
         <header className="lab-head">
           <div>
             <p className="card-kicker" data-testid="lab-count">
-              {mission.name} · {free ? 'tamamlandı' : `Deney ${step + 1}/${mission.steps.length}`}
+              {mission.name} ·{' '}
+              {free ? 'tamamlandı' : done ? `${done.length}/${mission.steps.length} istasyon tamam` : `Deney ${step + 1}/${mission.steps.length}`}
             </p>
-            <h2 data-testid="lab-task">{free ? 'Serbest deney' : mission.steps[step].task}</h2>
+            <h2 data-testid="lab-task">{free ? 'Serbest deney' : picking ? 'Bir istasyon seç' : mission.steps[index!].task}</h2>
           </div>
           <div className="lab-tools">
             <button type="button" className="secondary" data-testid="button-archive" onClick={onArchive}>
@@ -294,6 +389,36 @@ export function LabGame({
           </span>
           <span>{note}</span>
         </div>
+
+        {picking && (
+          <div className="lab-choices lab-stations" role="group" aria-label="İstasyonlar">
+            {STATION_IDS.map((id, i) => {
+              const finished = done!.includes(i);
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  className={`lab-choice lab-station${finished ? ' is-done' : ''}`}
+                  data-testid={`button-station-${id}`}
+                  disabled={finished}
+                  onClick={() => pickStation(i)}
+                >
+                  <strong>
+                    {finished ? '✓ ' : `${i + 1}. `}
+                    {STATIONS[id].name}
+                  </strong>
+                  <span>{finished ? 'İncelendi' : STATIONS[id].lead}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
+
+        {exp && done && phase === 'predict' && (
+          <button type="button" className="secondary lab-back" data-testid="button-station-back" onClick={() => pickStation(null)}>
+            ← Başka istasyon seç
+          </button>
+        )}
 
         {exp && (
           <ol className="lab-phases" aria-label="Deney adımları">
@@ -328,7 +453,7 @@ export function LabGame({
           </p>
         )}
 
-        {(free || phase === 'measure') && (
+        {(free || (phase === 'measure' && !picking)) && (
           <div className="lab-measure">
             <div className="lab-choices" role="group" aria-label="Düzenek">
               {rows.map((r) => {
@@ -393,7 +518,9 @@ export function LabGame({
           </div>
         )}
 
-        {kit.kind === 'liquid' ? (
+        {kit.kind === 'daily' ? (
+          !picking && <DailyNotebook rows={rows as LabRow<DailySetup>[]} measured={measured} />
+        ) : kit.kind === 'liquid' ? (
           <LiquidNotebook rows={rows as LabRow<LiquidSetup>[]} measured={measured} showFormula={knowsFormula} />
         ) : (
           <SandNotebook rows={rows as LabRow[]} measured={measured} showPressure={knowsFormula || !!exp?.showPressure} />

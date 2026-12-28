@@ -36,8 +36,8 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 10: logic 102/102, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, oyun10-test 50/50, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 11: logic 111/111, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, oyun10-test 50/50, oyun11-test 61/61, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
   holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes);
   oyun6-test plays "Nefes Teslimatı" (steers to the marked air sac by `data-alv-dx/dy`, holds E / R there when `data-alv-in` is true) and
   checks the layout of the runner's step with progress put in storage before the page opens; oyun7-test plays "Kas Acil Durumu" the same way
@@ -45,7 +45,9 @@ Reply in the language the teacher writes in (usually Turkish).
   oyun8-test plays "Tam Tur" (R in the lungs and the muscle, then builds the map with one wrong tap) and checks the first step's and the map
   window's layout (`data-signs` on the canvas = signposts shown); oyun9-test plays the Physics laboratory mission "Batmayan Ayakkabı"
   with clicks (one wrong prediction and one wrong conclusion; `lab-screen` has `data-phase`, `data-busy`, `data-board`; notebook rows have
-  `data-sink`); oyun10-test plays mission 2 "Derinlik" the same way (notebook rows have `data-pressure`).
+  `data-sink`); oyun10-test plays mission 2 "Derinlik" the same way (notebook rows have `data-pressure`); oyun11-test plays mission 3
+  "Baraj ve Su Kulesi" with the stations in a free order, leaving halfway and going on (`data-phase="pick"`, `data-station`,
+  notebook rows have `data-result`).
   The browser tests pick a mission's button inside its card (`[data-testid=mission-ilk-damla] [data-testid=button-start]`). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
@@ -104,6 +106,12 @@ Reply in the language the teacher writes in (usually Turkish).
   formula) and the notebook (`SandNotebook` / `LiquidNotebook`); `LabScene kind="liquid"` draws vessels (1 unit = 18 cm) with the
   digital pressure probe hanging on a cable from a clamp on the rim (sensor drawn over the liquid), marks every 10 cm, a paper tag
   and the meter on the bench with the reading.
+  Oyun Aşaması 11: `src/game/lab-daily.ts` (pure: the four stations, `DailySetup`, `dailyPressure` / `dailyResult` / `dailyCells`,
+  `DAILY_EXPERIMENTS`, `DAILY_FREE_ROWS`); `Mission.pick` = the student picks the order: App keeps `picked` (steps finished in this
+  attempt; `step` = how many; on start the stations whose cards are saved count as finished unless all are, then a replay starts
+  fresh), `LabGame` shows the station picker (`button-station-<id>`, "← Başka istasyon seç" before predicting) and `DailyNotebook`;
+  `LabScene kind="daily"` draws `src/lab/LabStations.tsx` (tower + three houses, two dam lakes, syringe lifts, connected vessels;
+  small models of all four while choosing). Missions 1 and 2 keep their fixed order.
 - `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen with one card
   per mission (`mission-<id>`: status, outcome, start button, its Menti Arşivi), "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
   "Yeni sürüm var" with "Düşük kalitede yeniden dene", "Sayfayı yenile", "Dünyalara dön"), `MissionUI.tsx` ("Tara" button,
@@ -201,7 +209,26 @@ Reply in the language the teacher writes in (usually Turkish).
   sudakinden fazladır." Kabın şekli "Sıvı basıncı kabın şekline, genişliğine ve sıvının miktarına bağlı değildir. Aynı sıvıda aynı
   derinlikteki bütün noktalarda basınç aynıdır." Sıvı basıncı "Durgun sıvılarda basınç P = h · d · g ile hesaplanır: h derinlik (m),
   d sıvının yoğunluğu (kg/m³), g yer çekimi ivmesi (yaklaşık 10 N/kg)." The board shows "P = h · d · g" in free measuring
-  (11 set-ups; the notebook shows the last one worked out). Mission key `9-fizik/derinlik`. Backup tag `backup/before-oyun-10` (local only).
+  (11 set-ups; the notebook shows the last one worked out). Mission key `9-fizik/derinlik`. Backup tag `backup/before-oyun-10` (local only);
+  merged into `main` (PR #13), deployed, tested on the tablet and approved by the teacher ("Çalışıyor").
+- Oyun Aşaması 11 (plan, order A = the student picks the station, and the card texts approved 28 Dec 2026; sample pictures approved the
+  same day): mission 3 "Baraj ve Su Kulesi: Sıvı basıncı günlük hayatta nasıl işimize yarar?" (FİZ.9.3.3, an inquiry outcome: choose
+  what you are curious about, ask, collect information, check whether it is right, infer; the program names su cendereleri and hidrolik
+  sistemler, its enrichment a syringe and serum-hose hydraulic system). Four stations, each "Tahmin et → Ölç → Sonuç" where the
+  conclusion is "which of the three pieces of information is right?": 1) water tower, tank water 60 cm, taps A 10 cm near, B 10 cm far,
+  C 40 cm → 5.000 / 5.000 / 2.000 Pa (Su kulesi); 2) two dam lakes 40 cm deep, probe on the wall: wide lake 10 cm 1.000 Pa, bottom
+  4.000 Pa, narrow lake bottom 4.000 Pa (Baraj); 3) two syringes and a hose, 10 N on 2 cm², other piston 2 / 6 / 10 cm² → 50.000 Pa
+  everywhere, 10 / 30 / 50 N, rise 6 / 2 / 1,2 cm (Hidrolik sistem; pistons' weight and friction left out, drawn moving 1,6 × true
+  scale); 4) a glass teapot, a hose water level and a three-armed vessel, 15 cm in every arm (Bileşik kaplar). Boards per station
+  (P = h · d · g, P = F / A, "h = ?"). Approved card texts: Su kulesi "Musluktaki su basıncı, depodaki su yüzeyi ile musluk arasındaki
+  yükseklik farkına bağlıdır. Bu yüzden su depoları yükseğe kurulur. Çok yüksek katlara su çıkarmak için ayrıca pompa (hidrofor)
+  gerekebilir." Baraj "Su, baraj duvarına da basınç yapar ve bu basınç derine indikçe artar. Bu yüzden baraj duvarları altta daha kalın
+  yapılır. Duvara yapılan basınç gölün büyüklüğüne değil suyun derinliğine bağlıdır." Hidrolik sistem "Kapalı bir kaptaki sıvıya
+  uygulanan basınç sıvının her yerine aynen iletilir. Büyük pistonun alanı kaç katsa kuvvet o kadar kat büyür, ama büyük piston o kadar
+  kat az yol alır. Hidrolik kriko, araç frenleri ve berber koltuğu böyle çalışır." Bileşik kaplar "Altları birbirine bağlı kaplarda durgun
+  su, kapların şekli ne olursa olsun her kolda aynı yüksekliğe çıkar. Çaydanlığın emziği, inşaatta kullanılan hortum su terazisi ve
+  şehirlerin su şebekesi bu sayede çalışır." Free measuring: all 12 set-ups. Mission key `9-fizik/baraj-ve-su-kulesi`; same saved key and
+  shape. Next: mission 4 "Açık hava basıncı" (FİZ.9.3.4), plan first. Backup tag `backup/before-oyun-11` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves; the design document adds 6 Nefes Teslimatı, then 7 Kas Acil Durumu
   (leg muscle capillaries, oxygen for the working muscle) and 8 Tam Tur (a full loop without guide, the map of both circulations),
