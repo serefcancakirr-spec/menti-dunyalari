@@ -20,12 +20,14 @@ import {
 import { FACES, NAIL_LENGTH, sinkOf, type Setup } from '../game/lab';
 import { LIQUIDS, VESSEL_HEIGHT, type LiquidSetup, type VesselId } from '../game/lab-liquid';
 import { LabMenti, type LabMood } from './LabMenti';
+import { Stations } from './LabStations';
+import type { DailySetup, StationId } from '../game/lab-daily';
 import { runtime } from '../game/runtime';
 
 export interface Slot {
   key: string;
-  /** a block or the nail on sand (mission 1), or a vessel with a liquid and the pressure probe (mission 2) */
-  setup: Setup | LiquidSetup;
+  /** a block or the nail on sand (mission 1), a vessel with a liquid and the pressure probe (mission 2), a station's set-up (mission 3) */
+  setup: Setup | LiquidSetup | DailySetup;
   x: number;
   placed: boolean;
   /** shown above the object once it is measured, e.g. "12 mm" */
@@ -172,7 +174,7 @@ function labelTexture(text: string): { texture: CanvasTexture; aspect: number } 
   return { texture, aspect: w / h };
 }
 
-function Label({ text, y }: { text: string; y: number }) {
+export function Label({ text, y }: { text: string; y: number }) {
   const { texture, aspect } = useMemo(() => labelTexture(text), [text]);
   useEffect(() => () => texture.dispose(), [texture]);
   const h = 0.36;
@@ -239,7 +241,7 @@ function tagTexture(text: string): { texture: CanvasTexture; aspect: number } {
 }
 
 /** The liquid's name on a paper tag stuck on the glass. */
-function Tag({ text, x, y, z }: { text: string; x: number; y: number; z: number }) {
+export function Tag({ text, x, y, z }: { text: string; x: number; y: number; z: number }) {
   const { texture, aspect } = useMemo(() => tagTexture(text), [text]);
   useEffect(() => () => texture.dispose(), [texture]);
   const h = 0.27;
@@ -308,7 +310,7 @@ function Liquid({ s }: { s: LiquidSetup }) {
 }
 
 /** The sensor of the digital pressure probe (the group's origin is its pressure-sensitive face). */
-function Sensor() {
+export function Sensor() {
   return (
     <group>
       {/* drawn after the liquid, so it stays clear inside it */}
@@ -325,7 +327,7 @@ function Sensor() {
 }
 
 /** The meter box on the bench in front of the vessel; its reading is the label above it. */
-function Meter({ z, label }: { z: number; label?: string }) {
+export function Meter({ z, label }: { z: number; label?: string }) {
   return (
     <group position={[0, 0, z]}>
       <mesh position={[0, 0.16, 0]} rotation={[-0.35, 0, 0]}>
@@ -412,6 +414,7 @@ function VesselObject({ slot }: { slot: Slot }) {
 /** A block, or the nail, sinking into the sand. The group's y = 0 is where the object touches the sand. */
 function SlotObject({ slot }: { slot: Slot }) {
   if ('liquid' in slot.setup) return <VesselObject slot={slot} />;
+  if ('station' in slot.setup) return null;
   return <SandObject slot={slot} setup={slot.setup} />;
 }
 
@@ -663,13 +666,16 @@ function CameraAim() {
 
 export default function LabScene({
   kind = 'sand',
+  station = null,
   slots,
   board,
   spareWeights,
   dpr,
   mood = 'idle',
 }: {
-  kind?: 'sand' | 'liquid';
+  kind?: 'sand' | 'liquid' | 'daily';
+  /** mission 3: the station on the bench (null: a small model of each, while the student chooses) */
+  station?: StationId | null;
   slots: Slot[];
   board: string[];
   spareWeights: number;
@@ -693,9 +699,11 @@ export default function LabScene({
           <Spares weights={spareWeights} />
         </>
       )}
-      {slots.map((s) => (
-        <SlotObject key={s.key} slot={s} />
-      ))}
+      {kind === 'daily' ? (
+        <Stations station={station} slots={slots} />
+      ) : (
+        slots.map((s) => <SlotObject key={s.key} slot={s} />)
+      )}
       <group position={[5.0, 0, -2.2]} rotation={[0, -0.34, 0]} scale={[2.2, 2.2, 2.2]}>
         <LabMenti mood={mood} />
       </group>
