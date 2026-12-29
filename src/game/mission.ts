@@ -46,7 +46,11 @@ export type CardId =
   | 'su-kulesi'
   | 'baraj'
   | 'hidrolik'
-  | 'bilesik-kaplar';
+  | 'bilesik-kaplar'
+  | 'acik-hava'
+  | 'yukseklik'
+  | 'hava-yogunlugu'
+  | 'ruzgar';
 
 export interface ArchiveCard {
   id: CardId;
@@ -247,6 +251,27 @@ export const CARDS: Record<CardId, ArchiveCard> = {
     id: 'bilesik-kaplar',
     name: 'Bileşik kaplar',
     text: 'Altları birbirine bağlı kaplarda durgun su, kapların şekli ne olursa olsun her kolda aynı yüksekliğe çıkar. Çaydanlığın emziği, inşaatta kullanılan hortum su terazisi ve şehirlerin su şebekesi bu sayede çalışır.',
+  },
+  // Oyun Aşaması 12, mission 4 "Açık Hava Basıncı" (texts approved by the teacher, 29 Dec 2026)
+  'acik-hava': {
+    id: 'acik-hava',
+    name: 'Açık hava basıncı',
+    text: "Hava da bir akışkandır ve ağırlığı vardır; üstümüzdeki hava her yöne basınç yapar. Torricelli bunu cıva dolu bir tüple ölçtü: deniz seviyesinde açık hava basıncı 76 cm yüksekliğindeki cıva sütununu dengeler. Bu basınca 1 atmosfer (1 atm) denir, yaklaşık 101.300 Pa'dır.",
+  },
+  yukseklik: {
+    id: 'yukseklik',
+    name: 'Yükseklik',
+    text: "Yükseğe çıktıkça üstümüzdeki hava sütunu kısalır ve açık hava basıncı azalır. Deniz seviyesinde 76 cmHg olan basınç 2.000 m'de yaklaşık 60 cmHg, Ağrı Dağı'nın zirvesinde yaklaşık 40 cmHg'dir.",
+  },
+  'hava-yogunlugu': {
+    id: 'hava-yogunlugu',
+    name: 'Havanın yoğunluğu',
+    text: 'Sıvının yoğunluğu her yerde aynıdır; bu yüzden sıvı basıncı derinlikle düzgün artar. Havanın yoğunluğu ise yerden yükseldikçe azalır; bu yüzden açık hava basıncı yükseklikle düzgün azalmaz, yere yakın yerlerde daha hızlı azalır.',
+  },
+  ruzgar: {
+    id: 'ruzgar',
+    name: 'Rüzgâr',
+    text: 'Açık hava basıncı sıcaklığa ve havanın yoğunluğuna göre yerden yere değişir; buna atmosfer basıncı denir. Hava, yüksek basınç bölgesinden alçak basınç bölgesine doğru akar ve rüzgâr oluşur. Rüzgâr, yenilenebilir bir enerji kaynağıdır.',
   },
 };
 
@@ -547,12 +572,34 @@ export const BARAJ: Mission = {
   scene: 'lab',
   place: 'Laboratuvar',
   lead: 'Menti sıvı basıncının günlük hayatta nerelerde kullanıldığını merak ediyor. Dört istasyondan istediğini seç; önce tahmin et, sonra ölç, sonra bulduğun bilgilerden doğru olanı seç.',
-  next: 'Sıradaki görev yakında: Açık hava basıncı',
+  next: 'Sıradaki görev: Açık Hava Basıncı',
   pick: true,
 };
 
+/** Oyun Aşaması 12: mission 4, the air's pressure (plan, cards and the fixed order approved 29 Dec 2026). */
+export const ACIK_HAVA: Mission = {
+  id: 'acik-hava-basinci',
+  world: '9-fizik',
+  number: 4,
+  name: 'Açık Hava Basıncı',
+  question: 'Havanın ağırlığı bize basınç yapar mı?',
+  outcome: { code: 'FİZ.9.3.4', text: 'Açık hava basıncına ilişkin çıkarım yapabilme' },
+  steps: [
+    { card: 'acik-hava', task: 'Torricelli deneyi', hint: 'Cıva dolu tüpü cıva kabına ters çevir; cıva sütununun yüksekliğini ölç.', goal: { lab: 0 } },
+    { card: 'yukseklik', task: 'Yükseğe çık', hint: 'Barometreyi deniz kenarından dağın zirvesine taşı; cıva sütununu ölç.', goal: { lab: 1 } },
+    { card: 'hava-yogunlugu', task: 'Su ile hava', hint: 'Suda derine inince ve havada yükselince basıncın ne kadar değiştiğini karşılaştır.', goal: { lab: 2 } },
+    { card: 'ruzgar', task: 'Rüzgâr', hint: 'İki odanın basıncını değiştir; borudaki fırıldağın hangi yöne döndüğüne bak.', goal: { lab: 3 } },
+  ],
+  summary:
+    'Hava da bir akışkandır; ağırlığı yüzünden açık hava basıncı oluşur. Deniz seviyesinde bu basınç 76 cm cıva sütununu dengeler: 1 atm. Yükseğe çıktıkça üstteki hava azalır, basınç düşer; havanın yoğunluğu her yerde aynı olmadığı için bu düşüş düzgün değildir. Hava yüksek basınçtan alçak basınca akar; rüzgâr böyle oluşur. Pipetle su içmek, duvara yapışan vantuz ve uçakta kulakların tıkanması da açık hava basıncıyla ilgilidir.',
+  scene: 'lab',
+  place: 'Laboratuvar',
+  lead: 'Menti havanın da bir ağırlığı olup olmadığını merak ediyor. Dört deneyi sırayla yap: önce tahmin et, sonra ölç, sonra ölçümlerle uyuşan sonucu seç.',
+  next: 'Sıradaki görev yakında: Kaldırma kuvveti',
+};
+
 /** The missions of every world, in order (each world's start screen lists its own). */
-export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN, DERINLIK, BARAJ];
+export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN, DERINLIK, BARAJ, ACIK_HAVA];
 export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
 
 /** Short messages Menti shows in the heart (Oyun Aşaması 5). The heart sound note was approved on 16 Dec 2026. */
