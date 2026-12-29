@@ -96,7 +96,7 @@ export function Hub({ grade, onGrade, onOpen, progress }: { grade: Grade | null;
       )}
 
       <p className="hub-note" data-testid="hub-note">
-        <strong>Oyun Aşaması 11.</strong> Açık dünyalar: 11. sınıf Biyoloji "Dolaşım" (görevleri "İlk Damla", "Dört Oda", "Nefes Teslimatı", "Kas Acil Durumu" ve "Tam Tur") ve 9. sınıf Fizik "Akışkanlar" laboratuvarı (görevleri "Batmayan Ayakkabı", "Derinlik" ve "Baraj ve Su Kulesi"). Diğer dünyalar sırayla eklenecek.
+        <strong>Oyun Aşaması 12.</strong> Açık dünyalar: 11. sınıf Biyoloji "Dolaşım" (görevleri "İlk Damla", "Dört Oda", "Nefes Teslimatı", "Kas Acil Durumu" ve "Tam Tur") ve 9. sınıf Fizik "Akışkanlar" laboratuvarı (görevleri "Batmayan Ayakkabı", "Derinlik", "Baraj ve Su Kulesi" ve "Açık Hava Basıncı"). Diğer dünyalar sırayla eklenecek.
       </p>
     </main>
   );

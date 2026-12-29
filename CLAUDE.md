@@ -36,8 +36,8 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 11: logic 111/111, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, oyun10-test 50/50, oyun11-test 61/61, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 12: logic 119/119, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, oyun10-test 50/50, oyun11-test 61/61, oyun12-test 61/61, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
   holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes);
   oyun6-test plays "Nefes Teslimatı" (steers to the marked air sac by `data-alv-dx/dy`, holds E / R there when `data-alv-in` is true) and
   checks the layout of the runner's step with progress put in storage before the page opens; oyun7-test plays "Kas Acil Durumu" the same way
@@ -47,7 +47,8 @@ Reply in the language the teacher writes in (usually Turkish).
   with clicks (one wrong prediction and one wrong conclusion; `lab-screen` has `data-phase`, `data-busy`, `data-board`; notebook rows have
   `data-sink`); oyun10-test plays mission 2 "Derinlik" the same way (notebook rows have `data-pressure`); oyun11-test plays mission 3
   "Baraj ve Su Kulesi" with the stations in a free order, leaving halfway and going on (`data-phase="pick"`, `data-station`,
-  notebook rows have `data-result`).
+  notebook rows have `data-result`); oyun12-test plays mission 4 "Açık Hava Basıncı" in its fixed order (`data-air` = the experiment
+  on the bench).
   The browser tests pick a mission's button inside its card (`[data-testid=mission-ilk-damla] [data-testid=button-start]`). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
@@ -112,6 +113,10 @@ Reply in the language the teacher writes in (usually Turkish).
   fresh), `LabGame` shows the station picker (`button-station-<id>`, "← Başka istasyon seç" before predicting) and `DailyNotebook`;
   `LabScene kind="daily"` draws `src/lab/LabStations.tsx` (tower + three houses, two dam lakes, syringe lifts, connected vessels;
   small models of all four while choosing). Missions 1 and 2 keep their fixed order.
+  Oyun Aşaması 12: `src/game/lab-air.ts` (pure: `AirSetup` with `kind` torricelli / dag / karsilastir / oda, `isaPressure` = International
+  Standard Atmosphere, `airResult` / `airCells`, `AIR_EXPERIMENTS`, `AIR_FREE_ROWS`, `AIR_NOTES`); `LabScene kind="air"` with `air` = the
+  experiment draws `src/lab/LabAir.tsx` (mercury tubes and dish, the mountain with barometers, the water and air columns with dots for
+  density, two rooms with a paddle wheel); `Slot.latest` = the newest measurement (the rooms show only that one); `AirNotebook` in LabGame.
 - `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen with one card
   per mission (`mission-<id>`: status, outcome, start button, its Menti Arşivi), "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
   "Yeni sürüm var" with "Düşük kalitede yeniden dene", "Sayfayı yenile", "Dünyalara dön"), `MissionUI.tsx` ("Tara" button,
@@ -228,7 +233,28 @@ Reply in the language the teacher writes in (usually Turkish).
   kat az yol alır. Hidrolik kriko, araç frenleri ve berber koltuğu böyle çalışır." Bileşik kaplar "Altları birbirine bağlı kaplarda durgun
   su, kapların şekli ne olursa olsun her kolda aynı yüksekliğe çıkar. Çaydanlığın emziği, inşaatta kullanılan hortum su terazisi ve
   şehirlerin su şebekesi bu sayede çalışır." Free measuring: all 12 set-ups. Mission key `9-fizik/baraj-ve-su-kulesi`; same saved key and
-  shape. Next: mission 4 "Açık hava basıncı" (FİZ.9.3.4), plan first. Backup tag `backup/before-oyun-11` (local only).
+  shape. Backup tag `backup/before-oyun-11` (local only); merged into `main` (PR #14), deployed, tested on the tablet and approved by the
+  teacher ("Çalışıyor").
+- Oyun Aşaması 12 (plan, the four card texts and the fixed order approved 29 Dec 2026; sample pictures approved the same day): mission 4
+  "Açık Hava Basıncı: Havanın ağırlığı bize basınç yapar mı?" (FİZ.9.3.4 "Açık hava basıncına ilişkin çıkarım yapabilme"; the program asks
+  for: air is a fluid like a liquid, a liquid's density is the same everywhere but the air's is not, less air above you up high, Torricelli
+  and the atm, high and low pressure make the wind, wind as renewable energy). Four experiments in order: 1) Torricelli (virtual, the note
+  says mercury is poisonous and not used at school): upright, 30° tilted and thick tube, 76 cm upright in all (87,8 cm along the tilted
+  one); notebook P = 0,76 · 13.600 · 10 = 103.360 Pa, with g = 9,8 about 101.300 Pa = 1 atm (Açık hava basıncı); 2) a model mountain:
+  seaside 76,0, 2.000 m 59,6, Ağrı Dağı 5.137 m 39,8 cmHg (Yükseklik); 3) water +100.000 Pa for each 10 m, air −11.500 Pa for 0 → 1.000 m
+  and −7.600 Pa for 4.000 → 5.000 m (Havanın yoğunluğu); 4) two rooms and a paddle wheel: 1.020 / 1.000 hPa A → B, equal no flow, the
+  other way B → A (Rüzgâr). Heights and air values come from the International Standard Atmosphere (15 °C at sea level; the notebook
+  says so); never invent others. Approved card texts: Açık hava basıncı "Hava da bir akışkandır ve ağırlığı vardır; üstümüzdeki hava her
+  yöne basınç yapar. Torricelli bunu cıva dolu bir tüple ölçtü: deniz seviyesinde açık hava basıncı 76 cm yüksekliğindeki cıva sütununu
+  dengeler. Bu basınca 1 atmosfer (1 atm) denir, yaklaşık 101.300 Pa'dır." Yükseklik "Yükseğe çıktıkça üstümüzdeki hava sütunu kısalır
+  ve açık hava basıncı azalır. Deniz seviyesinde 76 cmHg olan basınç 2.000 m'de yaklaşık 60 cmHg, Ağrı Dağı'nın zirvesinde yaklaşık
+  40 cmHg'dir." Havanın yoğunluğu "Sıvının yoğunluğu her yerde aynıdır; bu yüzden sıvı basıncı derinlikle düzgün artar. Havanın
+  yoğunluğu ise yerden yükseldikçe azalır; bu yüzden açık hava basıncı yükseklikle düzgün azalmaz, yere yakın yerlerde daha hızlı
+  azalır." Rüzgâr "Açık hava basıncı sıcaklığa ve havanın yoğunluğuna göre yerden yere değişir; buna atmosfer basıncı denir. Hava,
+  yüksek basınç bölgesinden alçak basınç bölgesine doğru akar ve rüzgâr oluşur. Rüzgâr, yenilenebilir bir enerji kaynağıdır." The
+  summary names pipet, vantuz and blocked ears in a plane. Free measuring: 15 set-ups (the mountain also at 1.000 and 3.000 m). Mission
+  key `9-fizik/acik-hava-basinci`; same saved key and shape. Next: mission 5 "Kaldırma kuvveti" (FİZ.9.3.5), plan first.
+  Backup tag `backup/before-oyun-12` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves; the design document adds 6 Nefes Teslimatı, then 7 Kas Acil Durumu
   (leg muscle capillaries, oxygen for the working muscle) and 8 Tam Tur (a full loop without guide, the map of both circulations),

@@ -5,7 +5,7 @@ AI Kulübü projesi.
 
 **Adres:** https://serefcancakirr-spec.github.io/menti-dunyalari/
 
-**Şu an:** Oyun Aşaması 11 · 9. sınıf Fizik "Akışkanlar" laboratuvarı, üç görev: "Batmayan Ayakkabı" (bloğu kuma koy, tahmin et, ölç, sonuç çıkar: P = F / A), "Derinlik" (dijital basınç ölçeri sıvılara indir: P = h · d · g) ve "Baraj ve Su Kulesi" (su kulesi, baraj, hidrolik kaldıraç ve bileşik kaplar; istasyonu öğrenci seçer). 11. sınıf Biyoloji "Dolaşım" dünyası tamam, beş görev: "İlk Damla" (kanın içindekileri tara), "Dört Oda" (kalbin odalarında kanın yolunu bul), "Nefes Teslimatı" (akciğerde alyuvarlara oksijen yükle), "Kas Acil Durumu" (koşucunun bacak kasına oksijen bırak) ve "Tam Tur" (tabelasız tam bir tur, sonunda dolaşım haritasını kur).
+**Şu an:** Oyun Aşaması 12 · 9. sınıf Fizik "Akışkanlar" laboratuvarı, dört görev: "Batmayan Ayakkabı" (bloğu kuma koy, tahmin et, ölç, sonuç çıkar: P = F / A), "Derinlik" (dijital basınç ölçeri sıvılara indir: P = h · d · g), "Baraj ve Su Kulesi" (su kulesi, baraj, hidrolik kaldıraç ve bileşik kaplar; istasyonu öğrenci seçer) ve "Açık Hava Basıncı" (Torricelli deneyi, dağda barometre, su ile hava, rüzgâr). 11. sınıf Biyoloji "Dolaşım" dünyası tamam, beş görev: "İlk Damla" (kanın içindekileri tara), "Dört Oda" (kalbin odalarında kanın yolunu bul), "Nefes Teslimatı" (akciğerde alyuvarlara oksijen yükle), "Kas Acil Durumu" (koşucunun bacak kasına oksijen bırak) ve "Tam Tur" (tabelasız tam bir tur, sonunda dolaşım haritasını kur).
 Henüz görev yok; amaç, oyunun okul tabletlerinde ne kadar akıcı çalıştığını ölçmek.
 
 ## Kontroller
