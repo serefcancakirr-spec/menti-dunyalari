@@ -92,11 +92,12 @@ export function WorldIntro({
           {lab ? (
             <div className="title-help">
               <p>
-                <strong>Oyun Aşaması 12.</strong> Görev 1'de bir bloğu kuma farklı yüzleriyle koy, üstüne ağırlık ekle, bir çiviyle
+                <strong>Oyun Aşaması 13.</strong> Görev 1'de bir bloğu kuma farklı yüzleriyle koy, üstüne ağırlık ekle, bir çiviyle
                 karşılaştır ve basıncın neye bağlı olduğunu bul. Görev 2'de dijital basınç ölçeri farklı sıvılara ve derinliklere
                 indir, sıvı basıncının neye bağlı olduğunu bul. Görev 3'te dört istasyondan merak ettiğini seç: su kulesi, baraj,
                 hidrolik kaldıraç ve bileşik kaplar; bulduğun bilgilerden doğru olanı ölçerek seç. Görev 4'te Torricelli deneyini yap,
-                barometreyi dağın zirvesine taşı, su ile havayı karşılaştır ve rüzgârın nasıl oluştuğunu bul. Her deney Menti Arşivi'ne
+                barometreyi dağın zirvesine taşı, su ile havayı karşılaştır ve rüzgârın nasıl oluştuğunu bul. Görev 5'te önce deneyini
+                tasarla, sonra bloğu dinamometreye asıp sıvılara batır ve kaldırma kuvvetinin neye bağlı olduğunu bul. Her deney Menti Arşivi'ne
                 kart ekler.
               </p>
               <ul>

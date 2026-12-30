@@ -55,12 +55,12 @@ const feedback = (page) => text(page, '[data-testid=lab-feedback]');
 
   // ---------- start screen ----------
   await page.goto(URL + '?sinif=9');
-  check('grade 9: Physics "Akışkanlar" has four missions; the note names stage 12 and the new mission', (await text(page, '[data-testid=world-9-fizik]')).includes('4 görev · 0 tamamlandı') && (await text(page, '[data-testid=hub-note]')).includes('Oyun Aşaması 12') && (await text(page, '[data-testid=hub-note]')).includes('Açık Hava Basıncı'));
+  check('grade 9: Physics "Akışkanlar" has five missions; the note names stage 13 and mission 4', (await text(page, '[data-testid=world-9-fizik]')).includes('5 görev · 0 tamamlandı') && (await text(page, '[data-testid=hub-note]')).includes('Oyun Aşaması 13') && (await text(page, '[data-testid=hub-note]')).includes('Açık Hava Basıncı'));
   await page.goto(WORLD);
   const m4 = await text(page, M4);
   check('mission 4 "Açık Hava Basıncı: Havanın ağırlığı bize basınç yapar mı?", new, FİZ.9.3.4', m4.includes('Görev 4') && m4.includes('Açık Hava Basıncı: Havanın ağırlığı bize basınç yapar mı?') && m4.includes('Yeni görev') && (await text(page, `${M4} [data-testid=mission-outcome]`)) === 'Öğrenme çıktısı: FİZ.9.3.4');
-  check('four start buttons; the archive of mission 4 has four places', (await page.locator('[data-testid=button-start]').count()) === 4 && (await text(page, `${M4} [data-testid=intro-archive] summary`)).includes('0/4'));
-  check('the help text names Torricelli and the wind', (await text(page, '.title-help')).includes('Oyun Aşaması 12') && (await text(page, '.title-help')).includes('Torricelli') && (await text(page, '.title-help')).includes('rüzgâr'));
+  check('five start buttons; the archive of mission 4 has four places', (await page.locator('[data-testid=button-start]').count()) === 5 && (await text(page, `${M4} [data-testid=intro-archive] summary`)).includes('0/4'));
+  check('the help text names Torricelli and the wind', (await text(page, '.title-help')).includes('Oyun Aşaması 13') && (await text(page, '.title-help')).includes('Torricelli') && (await text(page, '.title-help')).includes('rüzgâr'));
   check('nothing written by a visit', (await page.evaluate(() => localStorage.length)) === 0);
 
   // ---------- 1. Torricelli ----------
@@ -139,7 +139,7 @@ const feedback = (page) => text(page, '[data-testid=lab-feedback]');
   // ---------- the end of the mission ----------
   await page.waitForSelector('[data-testid=mission-done]', { timeout: 10000 }).catch(() => null);
   const done = (await has(page, '[data-testid=mission-done]')) ? await text(page, '[data-testid=mission-done]') : '';
-  check('mission finished: the summary with everyday examples, FİZ.9.3.4, the next mission', done.includes('vantuz') && done.includes('Pipetle') && (await text(page, '[data-testid=done-outcome]')).includes('FİZ.9.3.4') && done.includes('Kaldırma kuvveti'));
+  check('mission finished: the summary with everyday examples, FİZ.9.3.4, the next mission', done.includes('vantuz') && done.includes('Pipetle') && (await text(page, '[data-testid=done-outcome]')).includes('FİZ.9.3.4') && done.includes('Kaldırma Kuvveti'));
   saved = await savedJson(page);
   check('all four cards and the finished mission are saved', ['acik-hava', 'yukseklik', 'hava-yogunlugu', 'ruzgar'].every((k) => !!saved.archive[k]) && !!saved.missions['9-fizik/acik-hava-basinci'] && saved.version === 1);
   await page.click('[data-testid=button-done-continue]');
@@ -156,7 +156,7 @@ const feedback = (page) => text(page, '[data-testid=lab-feedback]');
   check('another experiment in free measuring: the notebook shows its own columns', (await lab(page)).air === 'oda' && (await text(page, '[data-testid=lab-notebook] thead')).includes('Hava akışı') && (await text(page, '[data-testid=notebook-oda-ba]')).includes('B → A'));
 
   await page.goto(URL + '?sinif=9');
-  check('after a refresh: "4 görev · 1 tamamlandı"', (await text(page, '[data-testid=world-9-fizik]')).includes('4 görev · 1 tamamlandı'));
+  check('after a refresh: "5 görev · 1 tamamlandı"', (await text(page, '[data-testid=world-9-fizik]')).includes('5 görev · 1 tamamlandı'));
   await page.goto(WORLD);
   check('start screen: mission 4 "Tamamlandı", 4/4; mission 3 still new', (await text(page, `${M4} [data-testid=mission-status]`)) === 'Tamamlandı' && (await text(page, `${M4} [data-testid=intro-archive] summary`)).includes('4/4') && (await text(page, '[data-testid=mission-baraj-ve-su-kulesi] [data-testid=mission-status]')) !== 'Tamamlandı');
   // mission 3 still lets the student pick the station

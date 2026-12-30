@@ -22,6 +22,8 @@ import { LIQUIDS, VESSEL_HEIGHT, type LiquidSetup, type VesselId } from '../game
 import { LabMenti, type LabMood } from './LabMenti';
 import { Stations } from './LabStations';
 import { AirBench } from './LabAir';
+import { BuoyBench } from './LabBuoy';
+import type { BuoySetup } from '../game/lab-buoy';
 import type { AirKind, AirSetup } from '../game/lab-air';
 import type { DailySetup, StationId } from '../game/lab-daily';
 import { runtime } from '../game/runtime';
@@ -29,7 +31,7 @@ import { runtime } from '../game/runtime';
 export interface Slot {
   key: string;
   /** a block or the nail on sand (mission 1), a vessel with a liquid and the pressure probe (mission 2), a station's set-up (mission 3) */
-  setup: Setup | LiquidSetup | DailySetup | AirSetup;
+  setup: Setup | LiquidSetup | DailySetup | AirSetup | BuoySetup;
   x: number;
   placed: boolean;
   /** shown above the object once it is measured, e.g. "12 mm" */
@@ -418,7 +420,7 @@ function VesselObject({ slot }: { slot: Slot }) {
 /** A block, or the nail, sinking into the sand. The group's y = 0 is where the object touches the sand. */
 function SlotObject({ slot }: { slot: Slot }) {
   if ('liquid' in slot.setup) return <VesselObject slot={slot} />;
-  if ('station' in slot.setup || 'kind' in slot.setup) return null;
+  if ('station' in slot.setup || 'kind' in slot.setup || 'block' in slot.setup) return null;
   return <SandObject slot={slot} setup={slot.setup} />;
 }
 
@@ -678,7 +680,7 @@ export default function LabScene({
   dpr,
   mood = 'idle',
 }: {
-  kind?: 'sand' | 'liquid' | 'daily' | 'air';
+  kind?: 'sand' | 'liquid' | 'daily' | 'air' | 'buoy';
   /** mission 4: which experiment is on the bench */
   air?: AirKind | null;
   /** mission 3: the station on the bench (null: a small model of each, while the student chooses) */
@@ -710,6 +712,8 @@ export default function LabScene({
         <Stations station={station} slots={slots} />
       ) : kind === 'air' ? (
         <AirBench kind={air ?? 'torricelli'} slots={slots} />
+      ) : kind === 'buoy' ? (
+        <BuoyBench slots={slots} />
       ) : (
         slots.map((s) => <SlotObject key={s.key} slot={s} />)
       )}

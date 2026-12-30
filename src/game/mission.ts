@@ -50,7 +50,11 @@ export type CardId =
   | 'acik-hava'
   | 'yukseklik'
   | 'hava-yogunlugu'
-  | 'ruzgar';
+  | 'ruzgar'
+  | 'kaldirma-kuvveti'
+  | 'sivi-yogunlugu'
+  | 'cismin-agirligi'
+  | 'batma-derinligi';
 
 export interface ArchiveCard {
   id: CardId;
@@ -272,6 +276,27 @@ export const CARDS: Record<CardId, ArchiveCard> = {
     id: 'ruzgar',
     name: 'Rüzgâr',
     text: 'Açık hava basıncı sıcaklığa ve havanın yoğunluğuna göre yerden yere değişir; buna atmosfer basıncı denir. Hava, yüksek basınç bölgesinden alçak basınç bölgesine doğru akar ve rüzgâr oluşur. Rüzgâr, yenilenebilir bir enerji kaynağıdır.',
+  },
+  // Oyun Aşaması 13, mission 5 "Kaldırma Kuvveti" (texts approved by the teacher, 30 Dec 2026)
+  'kaldirma-kuvveti': {
+    id: 'kaldirma-kuvveti',
+    name: 'Kaldırma kuvveti',
+    text: 'Sıvılar, içlerine batan cisimlere yukarı doğru bir kuvvet uygular; buna kaldırma kuvveti denir. Dinamometreyle bulunur: cismin havadaki ağırlığından sıvı içindeki ağırlığı çıkarılır. Cisim sıvıya ne kadar çok batarsa kaldırma kuvveti o kadar büyük olur.',
+  },
+  'sivi-yogunlugu': {
+    id: 'sivi-yogunlugu',
+    name: 'Sıvının yoğunluğu',
+    text: 'Aynı cisim, yoğunluğu büyük olan sıvıda daha büyük kaldırma kuvveti görür. Bu yüzden tuzlu deniz suyunda yüzmek tatlı suda yüzmekten daha kolaydır.',
+  },
+  'cismin-agirligi': {
+    id: 'cismin-agirligi',
+    name: 'Cismin ağırlığı',
+    text: 'Hacimleri aynı olan alüminyum, demir ve bakır bloklar suya tamamen battığında aynı kaldırma kuvvetini görür. Kaldırma kuvveti cismin ağırlığına ya da yapıldığı maddeye değil, sıvıya batan hacmine bağlıdır.',
+  },
+  'batma-derinligi': {
+    id: 'batma-derinligi',
+    name: 'Derinlik',
+    text: 'Tamamen batmış bir cisim daha derine indirildiğinde kaldırma kuvveti değişmez. Kaldırma kuvveti, cismin sıvıya batan hacmine ve sıvının yoğunluğuna bağlıdır.',
   },
 };
 
@@ -595,11 +620,33 @@ export const ACIK_HAVA: Mission = {
   scene: 'lab',
   place: 'Laboratuvar',
   lead: 'Menti havanın da bir ağırlığı olup olmadığını merak ediyor. Dört deneyi sırayla yap: önce tahmin et, sonra ölç, sonra ölçümlerle uyuşan sonucu seç.',
-  next: 'Sıradaki görev yakında: Kaldırma kuvveti',
+  next: 'Sıradaki görev: Kaldırma Kuvveti',
+};
+
+/** Oyun Aşaması 13: mission 5, what the buoyant force depends on (plan, cards and "Tasarla" first approved 30 Dec 2026). */
+export const KALDIRMA: Mission = {
+  id: 'kaldirma-kuvveti',
+  world: '9-fizik',
+  number: 5,
+  name: 'Kaldırma Kuvveti',
+  question: 'Sıvının cisimleri yukarı itmesi neye bağlıdır?',
+  outcome: { code: 'FİZ.9.3.5', text: 'Kaldırma kuvvetini etkileyen değişkenleri belirlemeye yönelik deney yapabilme' },
+  steps: [
+    { card: 'kaldirma-kuvveti', task: 'Ne kadar battı?', hint: 'Bloğu dinamometreye as; suya farklı kadar batır ve dinamometreyi oku.', goal: { lab: 0 } },
+    { card: 'sivi-yogunlugu', task: 'Sıvının cinsi', hint: 'Aynı bloğu alkole, suya ve tuzlu suya tamamen batır.', goal: { lab: 1 } },
+    { card: 'cismin-agirligi', task: 'Cismin ağırlığı', hint: 'Aynı hacimde üç farklı metal bloğu suya tamamen batır.', goal: { lab: 2 } },
+    { card: 'batma-derinligi', task: 'Derinlik', hint: 'Tamamen batmış bloğu farklı derinliklere indir.', goal: { lab: 3 } },
+  ],
+  summary:
+    'Sıvılar içlerine batan cisimleri yukarı iter; bu kuvvete kaldırma kuvveti denir ve dinamometreyle ölçülür. Kaldırma kuvveti, cismin sıvıya batan hacmi ve sıvının yoğunluğu arttıkça artar; cismin ağırlığına, yapıldığı maddeye ve tamamen batmışken derinliğe bağlı değildir. Gemiler ve denizaltılar kaldırma kuvvetinden yararlanır; denizlerdeki plastik atıklar da kaldırma kuvveti yüzünden su yüzeyinde kalır ve çöp adaları oluşturur.',
+  scene: 'lab',
+  place: 'Laboratuvar',
+  lead: 'Menti suyun cisimleri neden yukarı ittiğini merak ediyor. Her deneyde önce deneyini tasarla: yalnızca bir şeyi değiştir. Sonra tahmin et, ölç ve ölçümlerle uyuşan sonucu seç.',
+  next: 'Sıradaki görev yakında: Arşimet ilkesi',
 };
 
 /** The missions of every world, in order (each world's start screen lists its own). */
-export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN, DERINLIK, BARAJ, ACIK_HAVA];
+export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN, DERINLIK, BARAJ, ACIK_HAVA, KALDIRMA];
 export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
 
 /** Short messages Menti shows in the heart (Oyun Aşaması 5). The heart sound note was approved on 16 Dec 2026. */
