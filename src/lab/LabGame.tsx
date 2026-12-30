@@ -57,6 +57,16 @@ import {
   type AirKind,
   type AirSetup,
 } from '../game/lab-air';
+import {
+  BUOY_COLUMNS,
+  BUOY_EXPERIMENTS,
+  BUOY_FREE_ROWS,
+  BUOY_NOTES,
+  buoyCells,
+  buoyResult,
+  buoyancy,
+  type BuoySetup,
+} from '../game/lab-buoy';
 import type { Mission } from '../game/mission';
 import { MentiArt, type MentiPose } from '../menti/menti-art';
 import { SceneGuard } from '../ui/Problem';
@@ -65,12 +75,13 @@ import type { LabMood } from './LabMenti';
 
 const LabScene = lazy(() => import('./LabScene'));
 
-type AnySetup = Setup | LiquidSetup | DailySetup | AirSetup;
+type AnySetup = Setup | LiquidSetup | DailySetup | AirSetup | BuoySetup;
 const isLiquid = (s: AnySetup): s is LiquidSetup => 'liquid' in s;
 const isDaily = (s: AnySetup): s is DailySetup => 'station' in s;
 const isAir = (s: AnySetup): s is AirSetup => 'kind' in s;
+const isBuoy = (s: AnySetup): s is BuoySetup => 'block' in s;
 
-type Kind = 'sand' | 'liquid' | 'daily' | 'air';
+type Kind = 'sand' | 'liquid' | 'daily' | 'air' | 'buoy';
 /**
  * The experiments of each laboratory mission: blocks on sand (mission 1), liquids and the pressure probe (mission 2),
  * or the four stations of everyday uses (mission 3, the student picks the order).
@@ -80,10 +91,11 @@ const KITS: Record<string, { kind: Kind; experiments: Experiment<AnySetup>[]; fr
   derinlik: { kind: 'liquid', experiments: DERINLIK_EXPERIMENTS, free: LIQUID_FREE_ROWS, formulaStep: 4 },
   'baraj-ve-su-kulesi': { kind: 'daily', experiments: DAILY_EXPERIMENTS, free: DAILY_FREE_ROWS, formulaStep: 0 },
   'acik-hava-basinci': { kind: 'air', experiments: AIR_EXPERIMENTS, free: AIR_FREE_ROWS, formulaStep: 0 },
+  'kaldirma-kuvveti': { kind: 'buoy', experiments: BUOY_EXPERIMENTS, free: BUOY_FREE_ROWS, formulaStep: 0 },
 };
 
 /** What the probe shows, or how deep the block sank (written above the set-up once it is measured). */
-const resultText = (s: AnySetup) => (isAir(s) ? airResult(s) : isDaily(s) ? dailyResult(s) : isLiquid(s) ? pa(liquidPressure(s)) : sinkText(s));
+const resultText = (s: AnySetup) => (isBuoy(s) ? buoyResult(s) : isAir(s) ? airResult(s) : isDaily(s) ? dailyResult(s) : isLiquid(s) ? pa(liquidPressure(s)) : sinkText(s));
 
 /** The chalkboard at each experiment of mission 4 (it never gives the answer away before measuring). */
 function airBoard(kind: AirKind): string[] {
@@ -301,6 +313,51 @@ function AirNotebook({ rows, measured }: { rows: LabRow<AirSetup>[]; measured: s
   );
 }
 
+function BuoyNotebook({ rows, measured }: { rows: LabRow<BuoySetup>[]; measured: string[] }) {
+  const done = measured.map((id) => rows.find((r) => r.id === id)).filter((r): r is LabRow<BuoySetup> => !!r);
+  return (
+    <section className="lab-notebook" data-testid="lab-notebook" aria-labelledby="notebook-title">
+      <h3 id="notebook-title">Deney defteri</h3>
+      {done.length === 0 ? (
+        <p className="lab-empty">Henüz ölçüm yok.</p>
+      ) : (
+        <div className="lab-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                {BUOY_COLUMNS.map((c) => (
+                  <th key={c} scope="col">
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {done.map((r) => (
+                <tr key={r.id} data-testid={`notebook-${r.id}`} data-result={buoyResult(r.setup)} data-force={buoyancy(r.setup)}>
+                  <th scope="row">{r.short}</th>
+                  {buoyCells(r.setup).map(([main, small], i) => (
+                    <td key={i}>
+                      {main}
+                      {small && <span className="lab-m2">{small}</span>}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="lab-small" data-testid="lab-model-note">
+        {BUOY_NOTES.tool}
+      </p>
+    </section>
+  );
+}
+
+const PHASE_ORDER = ['design', 'predict', 'measure', 'conclude', 'solved'];
+const PHASE_NAMES = { design: 'Tasarla', predict: 'Tahmin et', measure: 'Ölç', conclude: 'Sonuç' } as const;
+
 export function LabGame({
   mission,
   step,
@@ -332,6 +389,9 @@ export function LabGame({
   const exp: Experiment<AnySetup> | null = free || index === null ? null : kit.experiments[index];
   const rows = exp ? exp.rows : kit.free;
   const [predicted, setPredicted] = useState<number | null>(null);
+  // Kaldırma Kuvveti: the fair test the student chose first, and the plans they tried that change two things
+  const [designed, setDesigned] = useState(false);
+  const [designWrong, setDesignWrong] = useState<number[]>([]);
   const [measured, setMeasured] = useState<string[]>([]);
   const [chosen, setChosen] = useState<string>(rows[0].id);
   const pickStation = (i: number | null) => {
@@ -346,7 +406,12 @@ export function LabGame({
   const timer = useRef(0);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
-  const phase = exp ? labPhase(exp, predicted, measured, solved) : 'measure';
+  const phase = exp ? labPhase(exp, predicted, measured, solved, designed) : 'measure';
+  const design = (i: number) => {
+    if (!exp?.design || designed || designWrong.includes(i)) return;
+    if (exp.design.options[i].ok) setDesigned(true);
+    else setDesignWrong((w) => [...w, i]);
+  };
   const left = rows.filter((r) => !measured.includes(r.id)).length;
 
   const measure = () => {
@@ -379,7 +444,7 @@ export function LabGame({
       const placed = freeShown !== null && (busy || measured[0] === id);
       return [{ key: `free-${r.id}`, setup: r.setup, x: 0, placed, label: placed && !busy ? resultText(r.setup) : undefined, latest: true }];
     }
-    if (picking || phase === 'predict') return [];
+    if (picking || phase === 'predict' || phase === 'design') return [];
     return rows
       .map((r, i) => {
         const done = measured.includes(r.id);
@@ -396,7 +461,7 @@ export function LabGame({
       })
       .filter((s): s is NonNullable<typeof s> => !!s);
   }, [free, freeShown, chosen, rows, phase, measured, busy, picking]);
-  const used = slots.reduce((n, s) => n + (!isLiquid(s.setup) && !isDaily(s.setup) && !isAir(s.setup) && s.setup.object === 'blok' ? s.setup.extra : 0), 0);
+  const used = slots.reduce((n, s) => n + (!isLiquid(s.setup) && !isDaily(s.setup) && !isAir(s.setup) && !isBuoy(s.setup) && s.setup.object === 'blok' ? s.setup.extra : 0), 0);
   const knowsFormula = free || step >= kit.formulaStep;
   const stationId: StationId | null = kit.kind !== 'daily' ? null : free ? null : index === null ? null : STATION_IDS[index];
   // what the bench shows in mission 3: the station being looked into, in free measuring the chosen set-up's station
@@ -406,7 +471,9 @@ export function LabGame({
   const airKind: AirKind | null =
     kit.kind !== 'air' ? null : ((exp ? exp.rows[0] : rows.find((r) => r.id === (freeShown ?? chosen)) ?? rows[0]).setup as AirSetup).kind;
   const board =
-    airKind
+    kit.kind === 'buoy'
+      ? ['Kaldırma kuvveti', "Fk = G − G'", "G: havada · G': sıvıda"]
+      : airKind
       ? airBoard(airKind)
       : kit.kind === 'daily'
       ? dailyBoard(stationId)
@@ -426,7 +493,10 @@ export function LabGame({
   } else if (picking) {
     note = DAILY_NOTES.pick;
     pose = 'point';
-  } else if (phase === 'predict') note = LAB_NOTES.predict;
+  } else if (phase === 'design') {
+    note = BUOY_NOTES.design;
+    pose = 'point';
+  } else if (phase === 'predict') note = exp?.design ? BUOY_NOTES.designed : LAB_NOTES.predict;
   else if (phase === 'measure') note = busy ? 'Ölçülüyor…' : measured.length === 0 ? LAB_NOTES.measure : LAB_NOTES.left(left);
   else if (phase === 'solved') {
     note = LAB_NOTES.right;
@@ -506,15 +576,57 @@ export function LabGame({
 
         {exp && (
           <ol className="lab-phases" aria-label="Deney adımları">
-            {(['predict', 'measure', 'conclude'] as const).map((p, i) => (
-              <li key={p} className={phase === p || (p === 'conclude' && phase === 'solved') ? 'is-now' : ['predict', 'measure', 'conclude', 'solved'].indexOf(phase) > i ? 'is-done' : ''}>
-                {['Tahmin et', 'Ölç', 'Sonuç'][i]}
+            {(exp.design ? (['design', 'predict', 'measure', 'conclude'] as const) : (['predict', 'measure', 'conclude'] as const)).map((p) => (
+              <li
+                key={p}
+                className={
+                  phase === p || (p === 'conclude' && phase === 'solved')
+                    ? 'is-now'
+                    : PHASE_ORDER.indexOf(phase) > PHASE_ORDER.indexOf(p)
+                      ? 'is-done'
+                      : ''
+                }
+              >
+                {PHASE_NAMES[p]}
               </li>
             ))}
           </ol>
         )}
 
-        {exp && (
+        {exp?.design && phase === 'design' && (
+          <div className="lab-design" data-testid="lab-design">
+            <p className="lab-question" data-testid="lab-design-question">
+              {exp.design.question}
+            </p>
+            <div className="lab-choices" role="group" aria-label="Deney planın">
+              {exp.design.options.map((o, i) => (
+                <button
+                  key={o.text}
+                  type="button"
+                  className={`lab-choice${designWrong.includes(i) ? ' is-wrong' : ''}`}
+                  data-testid={`button-design-${i}`}
+                  disabled={designWrong.includes(i)}
+                  onClick={() => design(i)}
+                >
+                  {o.text}
+                </button>
+              ))}
+            </div>
+            {designWrong.length > 0 && (
+              <p className="lab-feedback is-wrong" data-testid="lab-design-feedback">
+                {exp.design.options[designWrong[designWrong.length - 1]].why} Bir daha seç.
+              </p>
+            )}
+          </div>
+        )}
+
+        {exp?.design && designed && (
+          <p className="lab-predicted" data-testid="lab-designed">
+            Deney planın: <strong>{exp.design.options.find((o) => o.ok)!.text}</strong> ✓
+          </p>
+        )}
+
+        {exp && phase !== 'design' && (
           <p className="lab-question" data-testid="lab-question">
             {exp.question}
           </p>
@@ -602,7 +714,9 @@ export function LabGame({
           </div>
         )}
 
-        {kit.kind === 'air' ? (
+        {kit.kind === 'buoy' ? (
+          <BuoyNotebook rows={rows as LabRow<BuoySetup>[]} measured={measured} />
+        ) : kit.kind === 'air' ? (
           <AirNotebook rows={rows as LabRow<AirSetup>[]} measured={measured} />
         ) : kit.kind === 'daily' ? (
           !picking && <DailyNotebook rows={rows as LabRow<DailySetup>[]} measured={measured} />

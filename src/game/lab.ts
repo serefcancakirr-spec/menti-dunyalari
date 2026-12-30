@@ -90,6 +90,8 @@ export interface Experiment<S = Setup> {
   conclusions: Conclusion[];
   /** the notebook shows the pressure column (after the third experiment found P = F / A) */
   showPressure: boolean;
+  /** Kaldırma Kuvveti (Oyun Aşaması 13, teacher's choice A): first the student chooses the fair test, only one thing changes */
+  design?: { question: string; options: Conclusion[] };
 }
 
 const blok = (face: FaceId, extra: 0 | 1 | 2 = 0): Setup => ({ object: 'blok', face, extra });
@@ -202,11 +204,12 @@ export const FREE_ROWS: LabRow[] = [
   { id: 'civi', label: 'Çivi', short: 'Çivi', setup: { object: 'civi' } },
 ];
 
-export type LabPhase = 'predict' | 'measure' | 'conclude' | 'solved';
+export type LabPhase = 'design' | 'predict' | 'measure' | 'conclude' | 'solved';
 
 /** Phase of an experiment from what the student has done (pure, so the test can check it). */
-export function labPhase<S>(e: Experiment<S>, predicted: number | null, measured: string[], solved: boolean): LabPhase {
+export function labPhase<S>(e: Experiment<S>, predicted: number | null, measured: string[], solved: boolean, designed = true): LabPhase {
   if (solved) return 'solved';
+  if (e.design && !designed) return 'design';
   if (predicted === null) return 'predict';
   if (e.rows.some((r) => !measured.includes(r.id))) return 'measure';
   return 'conclude';

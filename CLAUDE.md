@@ -36,8 +36,8 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 12: logic 119/119, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, oyun10-test 50/50, oyun11-test 61/61, oyun12-test 61/61, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 13: logic 127/127, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, oyun10-test 50/50, oyun11-test 61/61, oyun12-test 61/61, oyun13-test 66/66, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
   holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes);
   oyun6-test plays "Nefes Teslimatı" (steers to the marked air sac by `data-alv-dx/dy`, holds E / R there when `data-alv-in` is true) and
   checks the layout of the runner's step with progress put in storage before the page opens; oyun7-test plays "Kas Acil Durumu" the same way
@@ -48,7 +48,8 @@ Reply in the language the teacher writes in (usually Turkish).
   `data-sink`); oyun10-test plays mission 2 "Derinlik" the same way (notebook rows have `data-pressure`); oyun11-test plays mission 3
   "Baraj ve Su Kulesi" with the stations in a free order, leaving halfway and going on (`data-phase="pick"`, `data-station`,
   notebook rows have `data-result`); oyun12-test plays mission 4 "Açık Hava Basıncı" in its fixed order (`data-air` = the experiment
-  on the bench).
+  on the bench); oyun13-test plays mission 5 "Kaldırma Kuvveti" with its "Tasarla" step first in every experiment
+  (`data-phase="design"`, `button-design-<n>`, notebook rows have `data-result` and `data-force`).
   The browser tests pick a mission's button inside its card (`[data-testid=mission-ilk-damla] [data-testid=button-start]`). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
@@ -117,6 +118,11 @@ Reply in the language the teacher writes in (usually Turkish).
   Standard Atmosphere, `airResult` / `airCells`, `AIR_EXPERIMENTS`, `AIR_FREE_ROWS`, `AIR_NOTES`); `LabScene kind="air"` with `air` = the
   experiment draws `src/lab/LabAir.tsx` (mercury tubes and dish, the mountain with barometers, the water and air columns with dots for
   density, two rooms with a paddle wheel); `Slot.latest` = the newest measurement (the rooms show only that one); `AirNotebook` in LabGame.
+  Oyun Aşaması 13: `src/game/lab-buoy.ts` (pure: `BuoySetup` {block al/fe/cu, fluid, part ¼ / ½ / 1, depth}, `weightAir`, `buoyancy` =
+  V · d · g, `weightIn`, `buoyCells`, `BUOY_EXPERIMENTS`, `BUOY_FREE_ROWS`, `BUOY_NOTES`); `Experiment.design` (optional: the fair-test
+  question and three plans, one ok) gives the phase `design` before `predict` (`labPhase(..., designed)`; older missions have none and
+  show three phases); `LabScene kind="buoy"` draws `src/lab/LabBuoy.tsx` (a stand, a spring dynamometer whose spring shortens as the block
+  goes under, the block on a thread, a beaker; the buoyant force on the bench in front of the beaker); `BuoyNotebook` in LabGame.
 - `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen with one card
   per mission (`mission-<id>`: status, outcome, start button, its Menti Arşivi), "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
   "Yeni sürüm var" with "Düşük kalitede yeniden dene", "Sayfayı yenile", "Dünyalara dön"), `MissionUI.tsx` ("Tara" button,
@@ -253,8 +259,26 @@ Reply in the language the teacher writes in (usually Turkish).
   azalır." Rüzgâr "Açık hava basıncı sıcaklığa ve havanın yoğunluğuna göre yerden yere değişir; buna atmosfer basıncı denir. Hava,
   yüksek basınç bölgesinden alçak basınç bölgesine doğru akar ve rüzgâr oluşur. Rüzgâr, yenilenebilir bir enerji kaynağıdır." The
   summary names pipet, vantuz and blocked ears in a plane. Free measuring: 15 set-ups (the mountain also at 1.000 and 3.000 m). Mission
-  key `9-fizik/acik-hava-basinci`; same saved key and shape. Next: mission 5 "Kaldırma kuvveti" (FİZ.9.3.5), plan first.
-  Backup tag `backup/before-oyun-12` (local only).
+  key `9-fizik/acik-hava-basinci`; same saved key and shape.
+  Backup tag `backup/before-oyun-12` (local only); merged into `main` (PR #15), deployed.
+- Oyun Aşaması 13 (plan and the four card texts approved 30 Dec 2026; teacher's choice A: EVERY experiment starts with "Tasarla";
+  sample pictures approved the same day): mission 5 "Kaldırma Kuvveti: Sıvının cisimleri yukarı itmesi neye bağlıdır?" (FİZ.9.3.5
+  "Kaldırma kuvvetini etkileyen değişkenleri belirlemeye yönelik deney yapabilme"; the program asks the student to design the experiment,
+  measure and analyse the variables). Fixed order. A 100 cm³ block (5 × 5 × 4 cm) hangs from a dynamometer; Fk = G − G' (board),
+  g = 10 N/kg. Tasarla: three plans, the fair one changes only the asked variable, the others "Burada iki şey birden değişiyor: … Fark
+  hangisinden geldi, bilemezsin." 1) aluminium (2,7 N) in water ¼ / ½ / whole: 2,45 / 2,2 / 1,7 N, Fk 0,25 / 0,5 / 1 N (Kaldırma kuvveti);
+  2) whole in alcohol / water / salty water: 0,8 / 1 / 1,2 N (Sıvının yoğunluğu); 3) the same volume of aluminium 2,7, iron 7,9, copper
+  8,9 N: 1 N each (Cismin ağırlığı; against "heavier things get more"); 4) whole, top 2 / 10 / 18 cm deep: 1 N each (Derinlik). Approved
+  card texts: Kaldırma kuvveti "Sıvılar, içlerine batan cisimlere yukarı doğru bir kuvvet uygular; buna kaldırma kuvveti denir.
+  Dinamometreyle bulunur: cismin havadaki ağırlığından sıvı içindeki ağırlığı çıkarılır. Cisim sıvıya ne kadar çok batarsa kaldırma
+  kuvveti o kadar büyük olur." Sıvının yoğunluğu "Aynı cisim, yoğunluğu büyük olan sıvıda daha büyük kaldırma kuvveti görür. Bu yüzden
+  tuzlu deniz suyunda yüzmek tatlı suda yüzmekten daha kolaydır." Cismin ağırlığı "Hacimleri aynı olan alüminyum, demir ve bakır bloklar
+  suya tamamen battığında aynı kaldırma kuvvetini görür. Kaldırma kuvveti cismin ağırlığına ya da yapıldığı maddeye değil, sıvıya batan
+  hacmine bağlıdır." Derinlik "Tamamen batmış bir cisim daha derine indirildiğinde kaldırma kuvveti değişmez. Kaldırma kuvveti, cismin
+  sıvıya batan hacmine ve sıvının yoğunluğuna bağlıdır." The summary names ships, submarines and floating plastic waste (the program's
+  examples). Free measuring: 13 set-ups. Mission key `9-fizik/kaldirma-kuvveti`; same saved key and shape. Next: mission 6 "Arşimet
+  ilkesi" (FİZ.9.3.6: the displaced liquid's weight, Fk = V · d · g, the golden crown story), plan first.
+  Backup tag `backup/before-oyun-13` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves; the design document adds 6 Nefes Teslimatı, then 7 Kas Acil Durumu
   (leg muscle capillaries, oxygen for the working muscle) and 8 Tam Tur (a full loop without guide, the map of both circulations),

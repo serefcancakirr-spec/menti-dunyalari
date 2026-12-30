@@ -37,7 +37,7 @@ test('Açık Hava Basıncı: mission 4 of the Physics laboratory, FİZ.9.3.4, fo
   assert.deepEqual(ACIK_HAVA.steps.map((s) => s.goal), [{ lab: 0 }, { lab: 1 }, { lab: 2 }, { lab: 3 }]);
   assert.deepEqual(ACIK_HAVA.steps.map((s) => s.task), ['Torricelli deneyi', 'Yükseğe çık', 'Su ile hava', 'Rüzgâr']);
   assert.equal(BARAJ.next, 'Sıradaki görev: Açık Hava Basıncı');
-  assert.equal(ACIK_HAVA.next, 'Sıradaki görev yakında: Kaldırma kuvveti');
+  assert.equal(ACIK_HAVA.next, 'Sıradaki görev: Kaldırma Kuvveti');
   for (const w of ['pipet', 'vantuz', 'kulak']) assert.ok(ACIK_HAVA.summary.toLocaleLowerCase('tr').includes(w), w);
   assert.ok(!JSON.stringify(ACIK_HAVA).includes('MEB onaylı'));
 });
