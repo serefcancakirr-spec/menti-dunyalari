@@ -92,6 +92,8 @@ export interface Experiment<S = Setup> {
   showPressure: boolean;
   /** Kaldırma Kuvveti (Oyun Aşaması 13, teacher's choice A): first the student chooses the fair test, only one thing changes */
   design?: { question: string; options: Conclusion[] };
+  /** Arşimet İlkesi (Oyun Aşaması 14, teacher's choice A): the prediction is called "Hipotez kur" */
+  hypothesis?: boolean;
 }
 
 const blok = (face: FaceId, extra: 0 | 1 | 2 = 0): Setup => ({ object: 'blok', face, extra });

@@ -58,12 +58,12 @@ const waitStep = (page, n) => page.waitForFunction((n) => document.querySelector
 
   // ---------- start screen ----------
   await page.goto(URL + '?sinif=9');
-  check('grade 9: Physics "Akışkanlar" has five missions; the note names stage 13 and the new mission', (await text(page, '[data-testid=world-9-fizik]')).includes('5 görev · 0 tamamlandı') && (await text(page, '[data-testid=hub-note]')).includes('Oyun Aşaması 13') && (await text(page, '[data-testid=hub-note]')).includes('Kaldırma Kuvveti'));
+  check('grade 9: Physics "Akışkanlar" has six missions; the note names stage 14 and the new mission', (await text(page, '[data-testid=world-9-fizik]')).includes('6 görev · 0 tamamlandı') && (await text(page, '[data-testid=hub-note]')).includes('Oyun Aşaması 14') && (await text(page, '[data-testid=hub-note]')).includes('Kaldırma Kuvveti'));
   await page.goto(WORLD);
   const m5 = await text(page, M5);
   check('mission 5 "Kaldırma Kuvveti: Sıvının cisimleri yukarı itmesi neye bağlıdır?", new, FİZ.9.3.5', m5.includes('Görev 5') && m5.includes('Kaldırma Kuvveti: Sıvının cisimleri yukarı itmesi neye bağlıdır?') && m5.includes('Yeni görev') && (await text(page, `${M5} [data-testid=mission-outcome]`)) === 'Öğrenme çıktısı: FİZ.9.3.5');
-  check('five start buttons; the archive of mission 5 has four places', (await page.locator('[data-testid=button-start]').count()) === 5 && (await text(page, `${M5} [data-testid=intro-archive] summary`)).includes('0/4'));
-  check('the help text names the design step and the dynamometer', (await text(page, '.title-help')).includes('Oyun Aşaması 13') && (await text(page, '.title-help')).includes('tasarla') && (await text(page, '.title-help')).includes('dinamometre'));
+  check('six start buttons; the archive of mission 5 has four places', (await page.locator('[data-testid=button-start]').count()) === 6 && (await text(page, `${M5} [data-testid=intro-archive] summary`)).includes('0/4'));
+  check('the help text names the design step and the dynamometer', (await text(page, '.title-help')).includes('Oyun Aşaması 14') && (await text(page, '.title-help')).includes('tasarla') && (await text(page, '.title-help')).includes('dinamometre'));
   check('nothing written by a visit', (await page.evaluate(() => localStorage.length)) === 0);
 
   // ---------- 1. how much is under ----------
@@ -154,7 +154,7 @@ const waitStep = (page, n) => page.waitForFunction((n) => document.querySelector
   // ---------- the end of the mission ----------
   await page.waitForSelector('[data-testid=mission-done]', { timeout: 10000 }).catch(() => null);
   const done = (await has(page, '[data-testid=mission-done]')) ? await text(page, '[data-testid=mission-done]') : '';
-  check('mission finished: the summary with ships and plastic, FİZ.9.3.5, the next mission', done.includes('denizaltılar') && done.includes('plastik') && (await text(page, '[data-testid=done-outcome]')).includes('FİZ.9.3.5') && done.includes('Arşimet ilkesi'));
+  check('mission finished: the summary with ships and plastic, FİZ.9.3.5, the next mission', done.includes('denizaltılar') && done.includes('plastik') && (await text(page, '[data-testid=done-outcome]')).includes('FİZ.9.3.5') && done.includes('Arşimet İlkesi'));
   saved = await savedJson(page);
   check('all four cards and the finished mission are saved', ['kaldirma-kuvveti', 'sivi-yogunlugu', 'cismin-agirligi', 'batma-derinligi'].every((k) => !!saved.archive[k]) && !!saved.missions['9-fizik/kaldirma-kuvveti'] && saved.version === 1);
   await page.click('[data-testid=button-done-continue]');
@@ -166,7 +166,7 @@ const waitStep = (page, n) => page.waitForFunction((n) => document.querySelector
   check('a free measurement: copper in salty water 8,9 N → 7,7 N, 1,2 N', (await cells(page, 'cu-tuzlu')).includes('8,9 N → 7,7 N') && (await cells(page, 'cu-tuzlu')).endsWith('1,2 N'));
 
   await page.goto(URL + '?sinif=9');
-  check('after a refresh: "5 görev · 1 tamamlandı"', (await text(page, '[data-testid=world-9-fizik]')).includes('5 görev · 1 tamamlandı'));
+  check('after a refresh: "6 görev · 1 tamamlandı"', (await text(page, '[data-testid=world-9-fizik]')).includes('6 görev · 1 tamamlandı'));
   await page.goto(WORLD);
   check('start screen: mission 5 "Tamamlandı", 4/4; mission 4 still new', (await text(page, `${M5} [data-testid=mission-status]`)) === 'Tamamlandı' && (await text(page, `${M5} [data-testid=intro-archive] summary`)).includes('4/4') && (await text(page, '[data-testid=mission-acik-hava-basinci] [data-testid=mission-status]')) !== 'Tamamlandı');
   // mission 4 has no design step

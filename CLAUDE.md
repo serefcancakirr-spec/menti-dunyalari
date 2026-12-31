@@ -36,8 +36,8 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 13: logic 127/127, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, oyun10-test 50/50, oyun11-test 61/61, oyun12-test 61/61, oyun13-test 66/66, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 14: logic 136/136, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, oyun10-test 50/50, oyun11-test 61/61, oyun12-test 61/61, oyun13-test 66/66, oyun14-test 68/68, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
   holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes);
   oyun6-test plays "Nefes Teslimatı" (steers to the marked air sac by `data-alv-dx/dy`, holds E / R there when `data-alv-in` is true) and
   checks the layout of the runner's step with progress put in storage before the page opens; oyun7-test plays "Kas Acil Durumu" the same way
@@ -49,7 +49,9 @@ Reply in the language the teacher writes in (usually Turkish).
   "Baraj ve Su Kulesi" with the stations in a free order, leaving halfway and going on (`data-phase="pick"`, `data-station`,
   notebook rows have `data-result`); oyun12-test plays mission 4 "Açık Hava Basıncı" in its fixed order (`data-air` = the experiment
   on the bench); oyun13-test plays mission 5 "Kaldırma Kuvveti" with its "Tasarla" step first in every experiment
-  (`data-phase="design"`, `button-design-<n>`, notebook rows have `data-result` and `data-force`).
+  (`data-phase="design"`, `button-design-<n>`, notebook rows have `data-result` and `data-force`); oyun14-test plays mission 6
+  "Arşimet İlkesi" with "Hipotez kur" in place of "Tahmin et" (`data-arch` = the experiment on the bench; notebook rows have
+  `data-result` and `data-force`).
   The browser tests pick a mission's button inside its card (`[data-testid=mission-ilk-damla] [data-testid=button-start]`). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
@@ -123,6 +125,12 @@ Reply in the language the teacher writes in (usually Turkish).
   question and three plans, one ok) gives the phase `design` before `predict` (`labPhase(..., designed)`; older missions have none and
   show three phases); `LabScene kind="buoy"` draws `src/lab/LabBuoy.tsx` (a stand, a spring dynamometer whose spring shortens as the block
   goes under, the block on a thread, a beaker; the buoyant force on the bench in front of the beaker); `BuoyNotebook` in LabGame.
+  Oyun Aşaması 14: `src/game/lab-arch.ts` (pure: `ArchSetup` {arch tasma/model/fark/tac, body al100/al200/altin/tac/gumus, fluid, part,
+  depth}, `BODIES`, `archWeight`, `displaced`, `archBuoyancy`, `faceForces` (top/bottom pressure and force on the 25 cm² faces),
+  `densityOf`, `archResult`, `ARCH_COLUMNS` / `archCells` per kind, `ARCH_EXPERIMENTS`, `ARCH_FREE_ROWS`, `ARCH_NOTES`, `archBoard`);
+  `Experiment.hypothesis` (optional) renames "Tahmin et" to "Hipotez kur" and its notes and texts; `LabBuoy.tsx` now exports
+  `HangStand` (a generic stand with `Hang`: overflow spout and a scale with a cup, the crown, up/down force arrows on the faces) and
+  `useEase`; `LabScene kind="arch"` draws `src/lab/LabArch.tsx` (`ArchBench`); `ArchNotebook` in LabGame (columns of the newest kind).
 - `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen with one card
   per mission (`mission-<id>`: status, outcome, start button, its Menti Arşivi), "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
   "Yeni sürüm var" with "Düşük kalitede yeniden dene", "Sayfayı yenile", "Dünyalara dön"), `MissionUI.tsx` ("Tara" button,
@@ -278,7 +286,26 @@ Reply in the language the teacher writes in (usually Turkish).
   sıvıya batan hacmine ve sıvının yoğunluğuna bağlıdır." The summary names ships, submarines and floating plastic waste (the program's
   examples). Free measuring: 13 set-ups. Mission key `9-fizik/kaldirma-kuvveti`; same saved key and shape. Next: mission 6 "Arşimet
   ilkesi" (FİZ.9.3.6: the displaced liquid's weight, Fk = V · d · g, the golden crown story), plan first.
-  Backup tag `backup/before-oyun-13` (local only).
+  Backup tag `backup/before-oyun-13` (local only); merged into `main` (PR #16), deployed.
+- Oyun Aşaması 14 (plan and the four card texts approved 31 Dec 2026; teacher's choice A: the prediction is called "Hipotez kur", so
+  every experiment goes "Hipotez kur → Ölç → Sonuç", no "Tasarla"; sample pictures approved the same day): mission 6 "Arşimet İlkesi:
+  Kaldırma kuvveti nereden gelir?" (FİZ.9.3.6 "Kaldırma kuvveti ile sıvılardaki basınca neden olan kuvvet arasındaki ilişkiye yönelik
+  çıkarım yapabilme"). Fixed order, g = 10 N/kg, the dynamometer of mission 5. 1) Taşan su: aluminium 100 cm³ in a full overflow can
+  ¼ / ½ / whole: Fk 0,25 / 0,5 / 1 N = the overflow's weight (25 / 50 / 100 cm³); 2) Formülü bul: 100 cm³ water 1 N, 200 cm³ water 2 N,
+  200 cm³ salty water 2,4 N, the notebook works V · d · g out (board "Fk = ? · ? · g"); 3) Basınç farkı: the block (faces 25 cm², 4 cm
+  high) whole, top 2 / 8 / 14 cm deep (planned 2 / 10 / 18, changed so the arrows fit above the beaker floor; teacher told): top 0,5 / 2 /
+  3,5 N, bottom 1,5 / 3 / 4,5 N, difference 1 N each; 4) Altın taç: gold bar, crown, silver bar all 9,65 N in air; overflow 50 / 60 /
+  92 cm³, Fk 0,5 / 0,6 / 0,92 N, density 19,3 / 16,1 / 10,5 g/cm³ (notebook note: Vitruvius wrote the story about 200 years later).
+  Approved card texts: Arşimet ilkesi "Sıvıya batan bir cisim, batan hacmi kadar sıvıyı yerinden çıkarır. Cisme etki eden kaldırma
+  kuvveti, yerinden çıkan bu sıvının ağırlığına eşittir. Buna Arşimet ilkesi denir." Kaldırma kuvvetinin formülü "Kaldırma kuvveti
+  Fk = V · d · g ile hesaplanır: V cismin sıvıya batan hacmi, d sıvının yoğunluğu, g yer çekimi ivmesidir. Batan hacim iki katına
+  çıkarsa kaldırma kuvveti de iki katına çıkar." Basınç farkı "Sıvı basıncı derinlikle artar. Bu yüzden sıvı, batmış bir cismin alt
+  yüzünü üst yüzünden daha büyük bir kuvvetle iter. Bu iki kuvvetin farkı kaldırma kuvvetidir; cisim daha derine inse de fark
+  değişmez." Altın taç "Anlatılana göre Arşimet, Kral Hiero'nun tacının saf altın olup olmadığını suyla anladı. Taç, aynı ağırlıktaki
+  saf altından daha çok su taşırdı; yani hacmi daha büyüktü. Demek ki tacın içine altından daha az yoğun bir metal, gümüş karışmıştı."
+  The summary names ships and submarines made in Türkiye. Free measuring: 10 set-ups. Mission key `9-fizik/arsimet-ilkesi`; same saved
+  key and shape. Next: "Akışkanların hızı ve basınç" (FİZ.9.3.7), plan first.
+  Backup tag `backup/before-oyun-14` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves; the design document adds 6 Nefes Teslimatı, then 7 Kas Acil Durumu
   (leg muscle capillaries, oxygen for the working muscle) and 8 Tam Tur (a full loop without guide, the map of both circulations),

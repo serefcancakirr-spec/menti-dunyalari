@@ -33,7 +33,7 @@ test('Kaldırma Kuvveti: mission 5 of the Physics laboratory, FİZ.9.3.5, four e
   assert.deepEqual(KALDIRMA.steps.map((s) => s.goal), [{ lab: 0 }, { lab: 1 }, { lab: 2 }, { lab: 3 }]);
   assert.deepEqual(KALDIRMA.steps.map((s) => s.task), ['Ne kadar battı?', 'Sıvının cinsi', 'Cismin ağırlığı', 'Derinlik']);
   assert.equal(ACIK_HAVA.next, 'Sıradaki görev: Kaldırma Kuvveti');
-  assert.equal(KALDIRMA.next, 'Sıradaki görev yakında: Arşimet ilkesi');
+  assert.equal(KALDIRMA.next, 'Sıradaki görev: Arşimet İlkesi');
   for (const w of ['gemiler', 'denizaltılar', 'plastik']) assert.ok(KALDIRMA.summary.toLocaleLowerCase('tr').includes(w), w);
   assert.ok(!JSON.stringify(KALDIRMA).includes('MEB onaylı'));
 });
