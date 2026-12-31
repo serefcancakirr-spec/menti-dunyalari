@@ -54,7 +54,11 @@ export type CardId =
   | 'kaldirma-kuvveti'
   | 'sivi-yogunlugu'
   | 'cismin-agirligi'
-  | 'batma-derinligi';
+  | 'batma-derinligi'
+  | 'arsimet-ilkesi'
+  | 'kaldirma-formulu'
+  | 'basinc-farki'
+  | 'altin-tac';
 
 export interface ArchiveCard {
   id: CardId;
@@ -297,6 +301,27 @@ export const CARDS: Record<CardId, ArchiveCard> = {
     id: 'batma-derinligi',
     name: 'Derinlik',
     text: 'Tamamen batmış bir cisim daha derine indirildiğinde kaldırma kuvveti değişmez. Kaldırma kuvveti, cismin sıvıya batan hacmine ve sıvının yoğunluğuna bağlıdır.',
+  },
+  // Oyun Aşaması 14, mission 6 "Arşimet İlkesi" (texts approved by the teacher, 31 Dec 2026)
+  'arsimet-ilkesi': {
+    id: 'arsimet-ilkesi',
+    name: 'Arşimet ilkesi',
+    text: 'Sıvıya batan bir cisim, batan hacmi kadar sıvıyı yerinden çıkarır. Cisme etki eden kaldırma kuvveti, yerinden çıkan bu sıvının ağırlığına eşittir. Buna Arşimet ilkesi denir.',
+  },
+  'kaldirma-formulu': {
+    id: 'kaldirma-formulu',
+    name: 'Kaldırma kuvvetinin formülü',
+    text: 'Kaldırma kuvveti Fk = V · d · g ile hesaplanır: V cismin sıvıya batan hacmi, d sıvının yoğunluğu, g yer çekimi ivmesidir. Batan hacim iki katına çıkarsa kaldırma kuvveti de iki katına çıkar.',
+  },
+  'basinc-farki': {
+    id: 'basinc-farki',
+    name: 'Basınç farkı',
+    text: 'Sıvı basıncı derinlikle artar. Bu yüzden sıvı, batmış bir cismin alt yüzünü üst yüzünden daha büyük bir kuvvetle iter. Bu iki kuvvetin farkı kaldırma kuvvetidir; cisim daha derine inse de fark değişmez.',
+  },
+  'altin-tac': {
+    id: 'altin-tac',
+    name: 'Altın taç',
+    text: "Anlatılana göre Arşimet, Kral Hiero'nun tacının saf altın olup olmadığını suyla anladı. Taç, aynı ağırlıktaki saf altından daha çok su taşırdı; yani hacmi daha büyüktü. Demek ki tacın içine altından daha az yoğun bir metal, gümüş karışmıştı.",
   },
 };
 
@@ -642,11 +667,33 @@ export const KALDIRMA: Mission = {
   scene: 'lab',
   place: 'Laboratuvar',
   lead: 'Menti suyun cisimleri neden yukarı ittiğini merak ediyor. Her deneyde önce deneyini tasarla: yalnızca bir şeyi değiştir. Sonra tahmin et, ölç ve ölçümlerle uyuşan sonucu seç.',
-  next: 'Sıradaki görev yakında: Arşimet ilkesi',
+  next: 'Sıradaki görev: Arşimet İlkesi',
+};
+
+/** Oyun Aşaması 14: mission 6, where the buoyant force comes from (plan, cards and "Hipotez kur" approved 31 Dec 2026). */
+export const ARSIMET: Mission = {
+  id: 'arsimet-ilkesi',
+  world: '9-fizik',
+  number: 6,
+  name: 'Arşimet İlkesi',
+  question: 'Kaldırma kuvveti nereden gelir?',
+  outcome: { code: 'FİZ.9.3.6', text: 'Kaldırma kuvveti ile sıvılardaki basınca neden olan kuvvet arasındaki ilişkiye yönelik çıkarım yapabilme' },
+  steps: [
+    { card: 'arsimet-ilkesi', task: 'Taşan su', hint: 'Bloğu ağzına kadar dolu taşırma kabına batır; taşan suyu tart.', goal: { lab: 0 } },
+    { card: 'kaldirma-formulu', task: 'Formülü bul', hint: 'Hacmi farklı blokları farklı sıvılara batır; hangi modelin uyduğunu bul.', goal: { lab: 1 } },
+    { card: 'basinc-farki', task: 'Basınç farkı', hint: 'Bloğun üst ve alt yüzündeki sıvı basıncını ölç.', goal: { lab: 2 } },
+    { card: 'altin-tac', task: 'Altın taç', hint: 'Taç, altın ve gümüş külçeyi taşırma kabına batır.', goal: { lab: 3 } },
+  ],
+  summary:
+    "Sıvıya batan bir cisme etki eden kaldırma kuvveti, cismin yerinden çıkardığı sıvının ağırlığına eşittir: Fk = V · d · g. Bu kuvvet, sıvının cismin alt yüzüne üst yüzünden daha büyük basınç kuvveti yapmasından doğar. Arşimet bu ilkeyle tacın saf altın olmadığını anladı. Türkiye'de üretilen gemiler ve denizaltılar da bu ilkeye göre tasarlanır: gemi, ağırlığı kadar suyu yerinden çıkarınca yüzer; denizaltı ise depolarına su alıp boşaltarak batar ya da yükselir.",
+  scene: 'lab',
+  place: 'Laboratuvar',
+  lead: 'Menti kaldırma kuvvetinin nereden geldiğini merak ediyor. Her deneyde önce hipotezini kur, sonra ölç ve ölçümlerle uyuşan sonucu seç.',
+  next: 'Sıradaki görev yakında: Akışkanların hızı ve basınç',
 };
 
 /** The missions of every world, in order (each world's start screen lists its own). */
-export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN, DERINLIK, BARAJ, ACIK_HAVA, KALDIRMA];
+export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN, DERINLIK, BARAJ, ACIK_HAVA, KALDIRMA, ARSIMET];
 export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
 
 /** Short messages Menti shows in the heart (Oyun Aşaması 5). The heart sound note was approved on 16 Dec 2026. */
