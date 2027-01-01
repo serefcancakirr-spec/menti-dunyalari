@@ -94,6 +94,8 @@ export interface Experiment<S = Setup> {
   design?: { question: string; options: Conclusion[] };
   /** Arşimet İlkesi (Oyun Aşaması 14, teacher's choice A): the prediction is called "Hipotez kur" */
   hypothesis?: boolean;
+  /** Bernoulli İlkesi (Oyun Aşaması 15, teacher's choice A): "Tahmin et → Gözle → Açıkla" in place of "Ölç" and "Sonuç" */
+  observe?: boolean;
 }
 
 const blok = (face: FaceId, extra: 0 | 1 | 2 = 0): Setup => ({ object: 'blok', face, extra });

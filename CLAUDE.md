@@ -36,8 +36,8 @@ Reply in the language the teacher writes in (usually Turkish).
 - Vite 7 + React 19 + TypeScript + Three.js (React Three Fiber 9, @react-three/postprocessing). pnpm.
 - Run locally: `pnpm install`, `pnpm run dev` (or `pnpm run build` + `PORT=4190 pnpm run serve`). Typecheck: `pnpm run typecheck`.
 - Tests: `bash tests/run-tests.sh` (typecheck, build, logic tests in `tests/model` with node:test, browser tests in
-  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 14: logic 136/136, oyun1-test 48/48, oyun3-test 59/59,
-  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, oyun10-test 50/50, oyun11-test 61/61, oyun12-test 61/61, oyun13-test 66/66, oyun14-test 68/68, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
+  `tests/browser` with Playwright and software WebGL). Expected after Oyun Aşaması 15: logic 144/144, oyun1-test 48/48, oyun3-test 59/59,
+  oyun4-test 54/54, oyun5-test 41/41, oyun6-test 55/55, oyun7-test 56/56, oyun8-test 55/55, oyun9-test 63/63, oyun10-test 50/50, oyun11-test 61/61, oyun12-test 61/61, oyun13-test 66/66, oyun14-test 68/68, oyun15-test 70/70, pages-test 7/7 (a test that stops early is counted as a failure). oyun4-test plays "İlk Damla" with a test player (steers to the marked cell,
   holds E); oyun5-test plays "Dört Oda" (steers to the exits by the HUD's `data-exit-dx/dy`, tries one wrong exit, holds Space in tubes);
   oyun6-test plays "Nefes Teslimatı" (steers to the marked air sac by `data-alv-dx/dy`, holds E / R there when `data-alv-in` is true) and
   checks the layout of the runner's step with progress put in storage before the page opens; oyun7-test plays "Kas Acil Durumu" the same way
@@ -51,7 +51,8 @@ Reply in the language the teacher writes in (usually Turkish).
   on the bench); oyun13-test plays mission 5 "Kaldırma Kuvveti" with its "Tasarla" step first in every experiment
   (`data-phase="design"`, `button-design-<n>`, notebook rows have `data-result` and `data-force`); oyun14-test plays mission 6
   "Arşimet İlkesi" with "Hipotez kur" in place of "Tahmin et" (`data-arch` = the experiment on the bench; notebook rows have
-  `data-result` and `data-force`).
+  `data-result` and `data-force`); oyun15-test plays mission 7 "Bernoulli İlkesi" with "Tahmin et → Gözle → Açıkla" (`data-flow` =
+  the experiment on the bench; notebook rows have `data-result` and `data-speed`).
   The browser tests pick a mission's button inside its card (`[data-testid=mission-ilk-damla] [data-testid=button-start]`). The test machine draws only 1–6 frames a second (no graphics card): never judge smoothness from it.
 - Website: `.github/workflows/deploy-pages.yml` publishes `dist` on every push to `main`:
   https://serefcancakirr-spec.github.io/menti-dunyalari/ (BASE_PATH from actions/configure-pages; 404.html = index.html).
@@ -131,6 +132,12 @@ Reply in the language the teacher writes in (usually Turkish).
   `Experiment.hypothesis` (optional) renames "Tahmin et" to "Hipotez kur" and its notes and texts; `LabBuoy.tsx` now exports
   `HangStand` (a generic stand with `Hang`: overflow spout and a scale with a cup, the crown, up/down force arrows on the faces) and
   `useEase`; `LabScene kind="arch"` draws `src/lab/LabArch.tsx` (`ArchBench`); `ArchNotebook` in LabGame (columns of the newest kind).
+  Oyun Aşaması 15: `src/game/lab-flow.ts` (pure: `FlowSetup` {flow hortum/boru/kagit/cati, value = nozzle or section cm², or air m/s},
+  `speedOf`, `hoseRange`, `pipeColumn`, `wallPressure`, `airDrop` (½ · 1,2 · v²), `paperGap` (a simple model, 6 − 0,4 · v cm),
+  `roofForce`, `flowResult`, `FLOW_COLUMNS` / `flowCells`, `FLOW_EXPERIMENTS`, `FLOW_FREE_ROWS`, `FLOW_NOTES`, `flowBoard`);
+  `Experiment.observe` (optional) renames "Ölç" / "Sonuç" to "Gözle" / "Açıkla" and their notes (the whole flow kit, free mode too);
+  `LabScene kind="flow"` (+ `flow` prop) draws `src/lab/LabFlow.tsx` (`FlowBench`: hose and jet over a tray, one glass pipe with three
+  sections and standpipes, two hanging papers and a straw, a model house with a spring-held roof and a fan); `FlowNotebook` in LabGame.
 - `src/ui/*` `Hub.tsx` (worlds screen: grade buttons, 7 world cards, "Yakında"), `WorldIntro.tsx` (a world's start screen with one card
   per mission (`mission-<id>`: status, outcome, start button, its Menti Arşivi), "← Dünyalar"), `Problem.tsx` (`SceneGuard` catches errors in the 3D part, `ProblemPanel`: "Bir sorun oldu" / "Görüntü durdu" /
   "Yeni sürüm var" with "Düşük kalitede yeniden dene", "Sayfayı yenile", "Dünyalara dön"), `MissionUI.tsx` ("Tara" button,
@@ -305,7 +312,19 @@ Reply in the language the teacher writes in (usually Turkish).
   saf altından daha çok su taşırdı; yani hacmi daha büyüktü. Demek ki tacın içine altından daha az yoğun bir metal, gümüş karışmıştı."
   The summary names ships and submarines made in Türkiye. Free measuring: 10 set-ups. Mission key `9-fizik/arsimet-ilkesi`; same saved
   key and shape. Next: "Akışkanların hızı ve basınç" (FİZ.9.3.7), plan first.
-  Backup tag `backup/before-oyun-14` (local only).
+  Backup tag `backup/before-oyun-14` (local only); merged into `main` (PR #17), deployed.
+- Oyun Aşaması 15 (plan and the four card texts approved 1 Jan 2027; teacher's choice A: every experiment goes "Tahmin et → Gözle →
+  Açıkla", the program's "tahmin et-gözle-açıkla" technique; sample pictures approved the same day): mission 7 "Bernoulli İlkesi:
+  Akışkan hızlanınca basıncı nasıl değişir?" (FİZ.9.3.7), the last outcome of "Akışkanlar": the Physics world is complete. The program
+  gives Bernoulli's principle as a concept without its mathematical model, so no Bernoulli formula is shown (board "A ↓ → v ↑",
+  "v ↑ → P ↓"; the roof uses F = ΔP · A from mission 6). Fixed order, 200 cm³ of water a second: 1) Bahçe hortumu: nozzle 2 / 1 /
+  0,5 cm² → 1 / 2 / 4 m/s, lands 20 / 40 / 80 cm away (nozzle level, 20 cm high); 2) Daralan boru: sections 4 / 2 / 1 cm² → 0,5 / 1 /
+  2 m/s, water columns 30 / 26,25 / 11,25 cm, wall pressure 3.000 / 2.625 / 1.125 Pa; 3) İki kâğıt: 0 / 5 / 10 m/s, 60 Pa lower at
+  10 m/s, gap 6 / 4 / 2 cm (a simple model; the notebook note says so); 4) Rüzgâr ve çatı: 5 / 10 / 15 m/s, 15 / 60 / 135 Pa lower
+  above the 400 cm² roof, 0,6 / 2,4 / 5,4 N up. Cards: Akış sürati, Bernoulli ilkesi, Hızlı hava, Rüzgâr ve çatı (texts in
+  `CARDS`, approved). The summary: spray bottle, passing train, sailing boats, racing cars; "Uçakların havalanmasında ve uçmasında
+  ise yalnızca Bernoulli ilkesi etkili değildir." Free observing: 10 set-ups (a 20 m/s storm 9,6 N; 15 m/s air, the papers touch).
+  Mission key `9-fizik/bernoulli-ilkesi`; same saved key and shape. Backup tag `backup/before-oyun-15` (local only).
 - Roadmap (approved 12 Dec 2026): 4–5 first full world 11th grade Biology "Dolaşım" (4 İlk Damla, 5 Dört Oda: Menti enters the heart
   and finds the blood's way through the four chambers and valves; the design document adds 6 Nefes Teslimatı, then 7 Kas Acil Durumu
   (leg muscle capillaries, oxygen for the working muscle) and 8 Tam Tur (a full loop without guide, the map of both circulations),

@@ -19,7 +19,7 @@ import { BATMAYAN, CARDS, MISSIONS } from '../../src/game/mission';
 const blok = (face: 'genis' | 'yan' | 'dar', extra: 0 | 1 | 2 = 0): Setup => ({ object: 'blok', face, extra });
 
 test('Batmayan Ayakkabı: the first mission of the 9th grade Physics laboratory, FİZ.9.3.1, four experiments', () => {
-  assert.deepEqual(MISSIONS.filter((m) => m.world === '9-fizik').map((m) => m.id), ['batmayan-ayakkabi', 'derinlik', 'baraj-ve-su-kulesi', 'acik-hava-basinci', 'kaldirma-kuvveti', 'arsimet-ilkesi']);
+  assert.deepEqual(MISSIONS.filter((m) => m.world === '9-fizik').map((m) => m.id), ['batmayan-ayakkabi', 'derinlik', 'baraj-ve-su-kulesi', 'acik-hava-basinci', 'kaldirma-kuvveti', 'arsimet-ilkesi', 'bernoulli-ilkesi']);
   assert.equal(BATMAYAN.world, '9-fizik');
   assert.equal(BATMAYAN.number, 1);
   assert.equal(BATMAYAN.scene, 'lab');

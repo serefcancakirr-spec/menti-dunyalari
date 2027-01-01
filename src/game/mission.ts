@@ -58,7 +58,11 @@ export type CardId =
   | 'arsimet-ilkesi'
   | 'kaldirma-formulu'
   | 'basinc-farki'
-  | 'altin-tac';
+  | 'altin-tac'
+  | 'akis-surati'
+  | 'bernoulli'
+  | 'hizli-hava'
+  | 'ruzgar-ve-cati';
 
 export interface ArchiveCard {
   id: CardId;
@@ -322,6 +326,27 @@ export const CARDS: Record<CardId, ArchiveCard> = {
     id: 'altin-tac',
     name: 'Altın taç',
     text: "Anlatılana göre Arşimet, Kral Hiero'nun tacının saf altın olup olmadığını suyla anladı. Taç, aynı ağırlıktaki saf altından daha çok su taşırdı; yani hacmi daha büyüktü. Demek ki tacın içine altından daha az yoğun bir metal, gümüş karışmıştı.",
+  },
+  // Oyun Aşaması 15, mission 7 "Bernoulli İlkesi" (texts approved by the teacher, 1 Jan 2027)
+  'akis-surati': {
+    id: 'akis-surati',
+    name: 'Akış sürati',
+    text: 'Bir akışkan daralan bir yerden geçerken hızlanır. Bahçe hortumunun ucu sıkılınca su daha hızlı çıkar ve daha uzağa gider.',
+  },
+  bernoulli: {
+    id: 'bernoulli',
+    name: 'Bernoulli ilkesi',
+    text: 'Akışkanın sürati arttıkça geçtiği borunun çeperlerine yaptığı basınç azalır. Borunun dar yerinde su en hızlı akar ve basıncı en küçüktür. Buna Bernoulli ilkesi denir.',
+  },
+  'hizli-hava': {
+    id: 'hizli-hava',
+    name: 'Hızlı hava',
+    text: 'İki kâğıdın arasına üflenince aradaki hava hızlanır ve basıncı azalır. Dışarıdaki daha büyük hava basıncı kâğıtları birbirine doğru iter.',
+  },
+  'ruzgar-ve-cati': {
+    id: 'ruzgar-ve-cati',
+    name: 'Rüzgâr ve çatı',
+    text: 'Rüzgârlı havada çatının üstünden hava hızla akar ve orada basınç azalır. Evin içindeki daha büyük basınç çatıyı yukarı iter; şiddetli rüzgârda çatılar bu yüzden uçabilir.',
   },
 };
 
@@ -689,11 +714,36 @@ export const ARSIMET: Mission = {
   scene: 'lab',
   place: 'Laboratuvar',
   lead: 'Menti kaldırma kuvvetinin nereden geldiğini merak ediyor. Her deneyde önce hipotezini kur, sonra ölç ve ölçümlerle uyuşan sonucu seç.',
-  next: 'Sıradaki görev yakında: Akışkanların hızı ve basınç',
+  next: 'Sıradaki görev: Bernoulli İlkesi',
+};
+
+/** Oyun Aşaması 15: mission 7, the last of "Akışkanlar" (plan, cards and "Tahmin et → Gözle → Açıkla" approved 1 Jan 2027). */
+export const BERNOULLI: Mission = {
+  id: 'bernoulli-ilkesi',
+  world: '9-fizik',
+  number: 7,
+  name: 'Bernoulli İlkesi',
+  question: 'Akışkan hızlanınca basıncı nasıl değişir?',
+  outcome: {
+    code: 'FİZ.9.3.7',
+    text: 'Akışkanın geçtiği borunun kesit alanı ile akışkanın sürati ve boru çeperlerine yaptığı basınç arasındaki ilişkiye yönelik tümevarımsal akıl yürütebilme',
+  },
+  steps: [
+    { card: 'akis-surati', task: 'Bahçe hortumu', hint: 'Hortumun ağzını daralt; suyun ne kadar uzağa gittiğini gözle.', goal: { lab: 0 } },
+    { card: 'bernoulli', task: 'Daralan boru', hint: 'Borunun geniş, orta ve dar bölümündeki su sütunlarını gözle.', goal: { lab: 1 } },
+    { card: 'hizli-hava', task: 'İki kâğıt', hint: 'Asılı iki kâğıdın arasına yavaş ve hızlı üfle.', goal: { lab: 2 } },
+    { card: 'ruzgar-ve-cati', task: 'Rüzgâr ve çatı', hint: 'Vantilatörü üç kademede çalıştır; çatıya ne olduğunu gözle.', goal: { lab: 3 } },
+  ],
+  summary:
+    'Bir akışkan daralan bir yerden geçerken hızlanır; akışkanın sürati arttıkça çevresine yaptığı basınç azalır. Buna Bernoulli ilkesi denir. Sprey şişesinde borunun ucundan hızla geçen hava orada basıncı azaltır ve sıvı yukarı yükselir. Hızla geçen bir trenin yanındaki havanın basıncı azalır; dışarıdaki hava yakındaki nesneleri trene doğru iter. Yelkenliler rüzgâra karşı gidebilir, yarış arabaları yola daha iyi basacak biçimde tasarlanır. Uçakların havalanmasında ve uçmasında ise yalnızca Bernoulli ilkesi etkili değildir.',
+  scene: 'lab',
+  place: 'Laboratuvar',
+  lead: 'Menti suyun ve havanın hızlanınca neden farklı davrandığını merak ediyor. Her deneyde önce tahmin et, sonra gözle ve gözlemlerini anlatan açıklamayı seç.',
+  next: 'Fizik "Akışkanlar" dünyasının bütün görevlerini tamamladın!',
 };
 
 /** The missions of every world, in order (each world's start screen lists its own). */
-export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN, DERINLIK, BARAJ, ACIK_HAVA, KALDIRMA, ARSIMET];
+export const MISSIONS: Mission[] = [ILK_DAMLA, DORT_ODA, NEFES, KAS, TAM_TUR, BATMAYAN, DERINLIK, BARAJ, ACIK_HAVA, KALDIRMA, ARSIMET, BERNOULLI];
 export const missionById = (id: string): Mission | undefined => MISSIONS.find((m) => m.id === id);
 
 /** Short messages Menti shows in the heart (Oyun Aşaması 5). The heart sound note was approved on 16 Dec 2026. */
