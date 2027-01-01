@@ -40,10 +40,10 @@ test('Arşimet İlkesi: mission 6 of the Physics laboratory, FİZ.9.3.6, four ex
   assert.deepEqual(ARSIMET.steps.map((s) => s.goal), [{ lab: 0 }, { lab: 1 }, { lab: 2 }, { lab: 3 }]);
   assert.deepEqual(ARSIMET.steps.map((s) => s.task), ['Taşan su', 'Formülü bul', 'Basınç farkı', 'Altın taç']);
   assert.equal(KALDIRMA.next, 'Sıradaki görev: Arşimet İlkesi');
-  assert.equal(ARSIMET.next, 'Sıradaki görev yakında: Akışkanların hızı ve basınç');
+  assert.equal(ARSIMET.next, 'Sıradaki görev: Bernoulli İlkesi');
   assert.ok(ARSIMET.lead.includes('hipotezini kur'));
   for (const w of ['gemiler', 'denizaltılar', "türkiye'de üretilen", 'fk = v · d · g']) assert.ok(ARSIMET.summary.toLocaleLowerCase('tr').includes(w), w);
-  assert.equal(MISSIONS.filter((m) => m.world === '9-fizik').length, 6);
+  assert.equal(MISSIONS.filter((m) => m.world === '9-fizik').length, 7);
   assert.ok(!JSON.stringify(ARSIMET).includes('MEB onaylı'));
 });
 

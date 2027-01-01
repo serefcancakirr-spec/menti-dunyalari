@@ -1,4 +1,4 @@
-// Oyun Aşaması 14: mission 6 of the 9th grade Physics laboratory, "Arşimet İlkesi" (FİZ.9.3.6), played from start to
+// Oyun Aşaması 15: mission 6 of the 9th grade Physics laboratory, "Arşimet İlkesi" (FİZ.9.3.6), played from start to
 // end in its fixed order: the overflow can, the model Fk = V · d · g, the pressure on the faces, the king's crown. Each
 // experiment goes "Hipotez kur → Ölç → Sonuç" (teacher's choice A: the prediction is called a hypothesis; wrong
 // hypotheses and wrong conclusions on the way). Checks the start screen, the notebook's numbers, the board, the cards,
@@ -58,12 +58,12 @@ const waitStep = (page, n) => page.waitForFunction((n) => document.querySelector
 
   // ---------- start screen ----------
   await page.goto(URL + '?sinif=9');
-  check('grade 9: Physics "Akışkanlar" has six missions; the note names stage 14 and the new mission', (await text(page, '[data-testid=world-9-fizik]')).includes('6 görev · 0 tamamlandı') && (await text(page, '[data-testid=hub-note]')).includes('Oyun Aşaması 14') && (await text(page, '[data-testid=hub-note]')).includes('Arşimet İlkesi'));
+  check('grade 9: Physics "Akışkanlar" has seven missions; the note names stage 15 and the new mission', (await text(page, '[data-testid=world-9-fizik]')).includes('7 görev · 0 tamamlandı') && (await text(page, '[data-testid=hub-note]')).includes('Oyun Aşaması 15') && (await text(page, '[data-testid=hub-note]')).includes('Arşimet İlkesi'));
   await page.goto(WORLD);
   const m6 = await text(page, M6);
   check('mission 6 "Arşimet İlkesi: Kaldırma kuvveti nereden gelir?", new, FİZ.9.3.6', m6.includes('Görev 6') && m6.includes('Arşimet İlkesi: Kaldırma kuvveti nereden gelir?') && m6.includes('Yeni görev') && (await text(page, `${M6} [data-testid=mission-outcome]`)) === 'Öğrenme çıktısı: FİZ.9.3.6');
-  check('six start buttons; the archive of mission 6 has four places', (await page.locator('[data-testid=button-start]').count()) === 6 && (await text(page, `${M6} [data-testid=intro-archive] summary`)).includes('0/4'));
-  check('the help text names the hypothesis, the overflow can and the crown', (await text(page, '.title-help')).includes('Oyun Aşaması 14') && (await text(page, '.title-help')).includes('hipotezini kur') && (await text(page, '.title-help')).includes('taşırma kabı') && (await text(page, '.title-help')).includes('tacının'));
+  check('seven start buttons; the archive of mission 6 has four places', (await page.locator('[data-testid=button-start]').count()) === 7 && (await text(page, `${M6} [data-testid=intro-archive] summary`)).includes('0/4'));
+  check('the help text names the hypothesis, the overflow can and the crown', (await text(page, '.title-help')).includes('Oyun Aşaması 15') && (await text(page, '.title-help')).includes('hipotezini kur') && (await text(page, '.title-help')).includes('taşırma kabı') && (await text(page, '.title-help')).includes('tacının'));
   check('nothing written by a visit', (await page.evaluate(() => localStorage.length)) === 0);
 
   // ---------- 1. the overflow can ----------
@@ -152,7 +152,7 @@ const waitStep = (page, n) => page.waitForFunction((n) => document.querySelector
   // ---------- the end of the mission ----------
   await page.waitForSelector('[data-testid=mission-done]', { timeout: 10000 }).catch(() => null);
   const done = (await has(page, '[data-testid=mission-done]')) ? await text(page, '[data-testid=mission-done]') : '';
-  check('mission finished: the summary with ships and submarines, FİZ.9.3.6, the next mission', done.includes('denizaltılar') && done.includes("Türkiye'de üretilen") && (await text(page, '[data-testid=done-outcome]')).includes('FİZ.9.3.6') && done.includes('Akışkanların hızı ve basınç'));
+  check('mission finished: the summary with ships and submarines, FİZ.9.3.6, the next mission', done.includes('denizaltılar') && done.includes("Türkiye'de üretilen") && (await text(page, '[data-testid=done-outcome]')).includes('FİZ.9.3.6') && done.includes('Bernoulli İlkesi'));
   saved = await savedJson(page);
   check('all four cards and the finished mission are saved', ['arsimet-ilkesi', 'kaldirma-formulu', 'basinc-farki', 'altin-tac'].every((k) => !!saved.archive[k]) && !!saved.missions['9-fizik/arsimet-ilkesi'] && saved.version === 1);
   await page.click('[data-testid=button-done-continue]');
@@ -164,7 +164,7 @@ const waitStep = (page, n) => page.waitForFunction((n) => document.querySelector
   check('a free measurement: the big block 2 cm deep, difference 2 N; the notebook shows the face columns', (await cells(page, 'fark-buyuk-2')) === '2 cm (büyük blok)|0,5 N200 Pa|2,5 N1.000 Pa|2 Nyukarı' && (await text(page, '[data-testid=lab-notebook] thead')).includes('Alt yüze') && (await lab(page)).arch === 'fark', await cells(page, 'fark-buyuk-2'));
 
   await page.goto(URL + '?sinif=9');
-  check('after a refresh: "6 görev · 1 tamamlandı"', (await text(page, '[data-testid=world-9-fizik]')).includes('6 görev · 1 tamamlandı'));
+  check('after a refresh: "7 görev · 1 tamamlandı"', (await text(page, '[data-testid=world-9-fizik]')).includes('7 görev · 1 tamamlandı'));
   await page.goto(WORLD);
   check('start screen: mission 6 "Tamamlandı", 4/4; mission 5 still new', (await text(page, `${M6} [data-testid=mission-status]`)) === 'Tamamlandı' && (await text(page, `${M6} [data-testid=intro-archive] summary`)).includes('4/4') && (await text(page, `${M5} [data-testid=mission-status]`)) !== 'Tamamlandı');
   // mission 5 keeps "Tasarla" and "Tahmin et"

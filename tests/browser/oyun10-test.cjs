@@ -51,8 +51,8 @@ const board = (page) => page.evaluate(() => document.querySelector('[data-testid
   await page.goto(WORLD);
   const m2 = await text(page, M2);
   check('mission 2 "Derinlik: Dalgıçlar derine indikçe neden zorlanır?", new, outcome FİZ.9.3.2', m2.includes('Görev 2') && m2.includes('Derinlik: Dalgıçlar derine indikçe neden zorlanır?') && m2.includes('Yeni görev') && (await text(page, `${M2} [data-testid=mission-outcome]`)) === 'Öğrenme çıktısı: FİZ.9.3.2');
-  check('six start buttons; the archive of mission 2 has four places', (await page.locator('[data-testid=button-start]').count()) === 6 && (await text(page, `${M2} [data-testid=intro-archive] summary`)).includes('0/4'));
-  check('the help text names mission 2 and the pressure probe', (await text(page, '.title-help')).includes('Oyun Aşaması 14') && (await text(page, '.title-help')).includes('basınç ölçeri'));
+  check('seven start buttons; the archive of mission 2 has four places', (await page.locator('[data-testid=button-start]').count()) === 7 && (await text(page, `${M2} [data-testid=intro-archive] summary`)).includes('0/4'));
+  check('the help text names mission 2 and the pressure probe', (await text(page, '.title-help')).includes('Oyun Aşaması 15') && (await text(page, '.title-help')).includes('basınç ölçeri'));
   check('nothing written by a visit', (await page.evaluate(() => localStorage.length)) === 0);
 
   // ---------- experiment 1: depth ----------
@@ -128,7 +128,7 @@ const board = (page) => page.evaluate(() => document.querySelector('[data-testid
   check('a free measurement: salt water at 30 cm = 3.600 Pa, worked out with the formula', (await text(page, '[data-testid=notebook-tuzlu-30]')).includes('3.600 Pa') && (await text(page, '[data-testid=lab-formula]')) === 'P = h · d · g = 0,3 m · 1.200 kg/m³ · 10 N/kg = 3.600 Pa');
 
   await page.goto(URL + '?sinif=9');
-  check('after a refresh: "6 görev · 1 tamamlandı"', (await text(page, '[data-testid=world-9-fizik]')).includes('6 görev · 1 tamamlandı'));
+  check('after a refresh: "7 görev · 1 tamamlandı"', (await text(page, '[data-testid=world-9-fizik]')).includes('7 görev · 1 tamamlandı'));
   await page.goto(WORLD);
   check('start screen: mission 2 "Tamamlandı", mission 1 still new', (await text(page, `${M2} [data-testid=mission-status]`)) === 'Tamamlandı' && (await text(page, '[data-testid=mission-batmayan-ayakkabi] [data-testid=mission-status]')) !== 'Tamamlandı');
   // mission 1 still uses the sand tray

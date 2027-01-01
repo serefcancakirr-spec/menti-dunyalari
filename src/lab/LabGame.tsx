@@ -79,6 +79,18 @@ import {
   type ArchKind,
   type ArchSetup,
 } from '../game/lab-arch';
+import {
+  FLOW_COLUMNS,
+  FLOW_EXPERIMENTS,
+  FLOW_FREE_ROWS,
+  FLOW_NOTES,
+  flowBoard,
+  flowCells,
+  flowResult,
+  speedOf,
+  type FlowKind,
+  type FlowSetup,
+} from '../game/lab-flow';
 import type { Mission } from '../game/mission';
 import { MentiArt, type MentiPose } from '../menti/menti-art';
 import { SceneGuard } from '../ui/Problem';
@@ -87,14 +99,15 @@ import type { LabMood } from './LabMenti';
 
 const LabScene = lazy(() => import('./LabScene'));
 
-type AnySetup = Setup | LiquidSetup | DailySetup | AirSetup | BuoySetup | ArchSetup;
+type AnySetup = Setup | LiquidSetup | DailySetup | AirSetup | BuoySetup | ArchSetup | FlowSetup;
 const isLiquid = (s: AnySetup): s is LiquidSetup => 'liquid' in s;
 const isDaily = (s: AnySetup): s is DailySetup => 'station' in s;
 const isAir = (s: AnySetup): s is AirSetup => 'kind' in s;
 const isBuoy = (s: AnySetup): s is BuoySetup => 'block' in s;
 const isArch = (s: AnySetup): s is ArchSetup => 'arch' in s;
+const isFlow = (s: AnySetup): s is FlowSetup => 'flow' in s;
 
-type Kind = 'sand' | 'liquid' | 'daily' | 'air' | 'buoy' | 'arch';
+type Kind = 'sand' | 'liquid' | 'daily' | 'air' | 'buoy' | 'arch' | 'flow';
 /**
  * The experiments of each laboratory mission: blocks on sand (mission 1), liquids and the pressure probe (mission 2),
  * or the four stations of everyday uses (mission 3, the student picks the order).
@@ -106,10 +119,11 @@ const KITS: Record<string, { kind: Kind; experiments: Experiment<AnySetup>[]; fr
   'acik-hava-basinci': { kind: 'air', experiments: AIR_EXPERIMENTS, free: AIR_FREE_ROWS, formulaStep: 0 },
   'kaldirma-kuvveti': { kind: 'buoy', experiments: BUOY_EXPERIMENTS, free: BUOY_FREE_ROWS, formulaStep: 0 },
   'arsimet-ilkesi': { kind: 'arch', experiments: ARCH_EXPERIMENTS, free: ARCH_FREE_ROWS, formulaStep: 0 },
+  'bernoulli-ilkesi': { kind: 'flow', experiments: FLOW_EXPERIMENTS, free: FLOW_FREE_ROWS, formulaStep: 0 },
 };
 
 /** What the probe shows, or how deep the block sank (written above the set-up once it is measured). */
-const resultText = (s: AnySetup) => (isArch(s) ? archResult(s) : isBuoy(s) ? buoyResult(s) : isAir(s) ? airResult(s) : isDaily(s) ? dailyResult(s) : isLiquid(s) ? pa(liquidPressure(s)) : sinkText(s));
+const resultText = (s: AnySetup) => (isFlow(s) ? flowResult(s) : isArch(s) ? archResult(s) : isBuoy(s) ? buoyResult(s) : isAir(s) ? airResult(s) : isDaily(s) ? dailyResult(s) : isLiquid(s) ? pa(liquidPressure(s)) : sinkText(s));
 
 /** The chalkboard at each experiment of mission 4 (it never gives the answer away before measuring). */
 function airBoard(kind: AirKind): string[] {
@@ -327,6 +341,51 @@ function AirNotebook({ rows, measured }: { rows: LabRow<AirSetup>[]; measured: s
   );
 }
 
+function FlowNotebook({ rows, measured }: { rows: LabRow<FlowSetup>[]; measured: string[] }) {
+  const done = measured.map((id) => rows.find((r) => r.id === id)).filter((r): r is LabRow<FlowSetup> => !!r);
+  // the columns of the experiment observed last (free observing mixes them; the newest is first there)
+  const kind: FlowKind = (done[0] ?? rows[0]).setup.flow;
+  const shown = done.filter((r) => r.setup.flow === kind);
+  return (
+    <section className="lab-notebook" data-testid="lab-notebook" aria-labelledby="notebook-title">
+      <h3 id="notebook-title">Deney defteri</h3>
+      {shown.length === 0 ? (
+        <p className="lab-empty">Henüz gözlem yok.</p>
+      ) : (
+        <div className="lab-table-wrap">
+          <table>
+            <thead>
+              <tr>
+                {FLOW_COLUMNS[kind].map((c) => (
+                  <th key={c} scope="col">
+                    {c}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((r) => (
+                <tr key={r.id} data-testid={`notebook-${r.id}`} data-result={flowResult(r.setup)} data-speed={speedOf(r.setup)}>
+                  <th scope="row">{r.short}</th>
+                  {flowCells(r.setup).map(([main, small], i) => (
+                    <td key={i}>
+                      {main}
+                      {small && <span className="lab-m2">{small}</span>}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <p className="lab-small" data-testid="lab-model-note">
+        {FLOW_NOTES.tool[kind]}
+      </p>
+    </section>
+  );
+}
+
 function ArchNotebook({ rows, measured }: { rows: LabRow<ArchSetup>[]; measured: string[] }) {
   const done = measured.map((id) => rows.find((r) => r.id === id)).filter((r): r is LabRow<ArchSetup> => !!r);
   // the columns of the experiment measured last (free measuring mixes them; the newest is first there)
@@ -416,6 +475,8 @@ function BuoyNotebook({ rows, measured }: { rows: LabRow<BuoySetup>[]; measured:
 
 const PHASE_ORDER = ['design', 'predict', 'measure', 'conclude', 'solved'];
 const PHASE_NAMES = { design: 'Tasarla', predict: 'Tahmin et', measure: 'Ölç', conclude: 'Sonuç' } as const;
+/** Bernoulli İlkesi (teacher's choice A): "Tahmin et → Gözle → Açıkla". */
+const OBSERVE_NAMES = { measure: 'Gözle', conclude: 'Açıkla' } as const;
 
 export function LabGame({
   mission,
@@ -504,7 +565,7 @@ export function LabGame({
       return [{ key: `free-${r.id}`, setup: r.setup, x: 0, placed, label: placed && !busy ? resultText(r.setup) : undefined, latest: true }];
     }
     // Arşimet İlkesi: the set-up waits on the bench while the student forms the hypothesis
-    if (kit.kind === 'arch' && phase === 'predict') return [{ key: `wait-${rows[0].id}`, setup: rows[0].setup, x: 0, placed: false }];
+    if ((kit.kind === 'arch' || kit.kind === 'flow') && phase === 'predict') return [{ key: `wait-${rows[0].id}`, setup: rows[0].setup, x: 0, placed: false }];
     if (picking || phase === 'predict' || phase === 'design') return [];
     return rows
       .map((r, i) => {
@@ -522,7 +583,7 @@ export function LabGame({
       })
       .filter((s): s is NonNullable<typeof s> => !!s);
   }, [free, freeShown, chosen, rows, phase, measured, busy, picking, kit.kind]);
-  const used = slots.reduce((n, s) => n + (!isLiquid(s.setup) && !isDaily(s.setup) && !isAir(s.setup) && !isBuoy(s.setup) && !isArch(s.setup) && s.setup.object === 'blok' ? s.setup.extra : 0), 0);
+  const used = slots.reduce((n, s) => n + (!isLiquid(s.setup) && !isDaily(s.setup) && !isAir(s.setup) && !isBuoy(s.setup) && !isArch(s.setup) && !isFlow(s.setup) && s.setup.object === 'blok' ? s.setup.extra : 0), 0);
   const knowsFormula = free || step >= kit.formulaStep;
   const stationId: StationId | null = kit.kind !== 'daily' ? null : free ? null : index === null ? null : STATION_IDS[index];
   // what the bench shows in mission 3: the station being looked into, in free measuring the chosen set-up's station
@@ -534,8 +595,15 @@ export function LabGame({
   // mission 6: the experiment on the bench (in free measuring the chosen set-up's)
   const archKind: ArchKind | null =
     kit.kind !== 'arch' ? null : ((exp ? exp.rows[0] : rows.find((r) => r.id === (freeShown ?? chosen)) ?? rows[0]).setup as ArchSetup).arch;
+  // mission 7: the experiment on the bench (in free observing the chosen set-up's)
+  const flowKind: FlowKind | null =
+    kit.kind !== 'flow' ? null : ((exp ? exp.rows[0] : rows.find((r) => r.id === (freeShown ?? chosen)) ?? rows[0]).setup as FlowSetup).flow;
+  // mission 7 says "Gözle" and "Açıkla" in place of "Ölç" and "Sonuç", also in free observing
+  const observe = kit.kind === 'flow';
   const board =
-    archKind
+    flowKind
+      ? flowBoard(flowKind, free || phase === 'solved')
+      : archKind
       ? archBoard(archKind)
       : kit.kind === 'buoy'
       ? ['Kaldırma kuvveti', "Fk = G − G'", "G: havada · G': sıvıda"]
@@ -563,23 +631,25 @@ export function LabGame({
     note = BUOY_NOTES.design;
     pose = 'point';
   } else if (phase === 'predict') note = exp?.hypothesis ? ARCH_NOTES.hypothesis : exp?.design ? BUOY_NOTES.designed : LAB_NOTES.predict;
-  else if (phase === 'measure') note = busy ? 'Ölçülüyor…' : measured.length === 0 ? LAB_NOTES.measure : LAB_NOTES.left(left);
+  else if (phase === 'measure')
+    note = busy ? (observe ? 'Gözleniyor…' : 'Ölçülüyor…') : measured.length === 0 ? (observe ? FLOW_NOTES.measure : LAB_NOTES.measure) : observe ? FLOW_NOTES.left(left) : LAB_NOTES.left(left);
   else if (phase === 'solved') {
-    note = LAB_NOTES.right;
+    note = observe ? FLOW_NOTES.right : LAB_NOTES.right;
     pose = 'cheer';
   } else {
-    note = exp!.right === predicted ? (exp!.hypothesis ? ARCH_NOTES.agree : LAB_NOTES.agree) : exp!.hypothesis ? ARCH_NOTES.differ : LAB_NOTES.differ;
+    const notes = exp!.hypothesis ? ARCH_NOTES : exp!.observe ? FLOW_NOTES : LAB_NOTES;
+    note = exp!.right === predicted ? notes.agree : notes.differ;
     pose = exp!.right === predicted ? 'clap' : 'encourage';
   }
 
   const mood: LabMood = busy ? 'watch' : phase === 'solved' ? 'happy' : 'idle';
 
   return (
-    <div className="lab" data-testid="lab-screen" data-mood={mood} data-board={board.join('|')} data-step={step} data-station={shown ?? undefined} data-air={airKind ?? undefined} data-arch={archKind ?? undefined} data-phase={free ? 'free' : picking ? 'pick' : phase} data-measured={measured.length} data-busy={String(busy)}>
+    <div className="lab" data-testid="lab-screen" data-mood={mood} data-board={board.join('|')} data-step={step} data-station={shown ?? undefined} data-air={airKind ?? undefined} data-arch={archKind ?? undefined} data-flow={flowKind ?? undefined} data-phase={free ? 'free' : picking ? 'pick' : phase} data-measured={measured.length} data-busy={String(busy)}>
       <div className="lab-view">
         <SceneGuard onError={onError}>
           <Suspense fallback={<div className="loading">Laboratuvar hazırlanıyor…</div>}>
-            <LabScene kind={kit.kind} station={shown} air={airKind} slots={slots} board={board} spareWeights={kit.kind === 'sand' ? Math.max(0, 2 - used) : 0} dpr={dpr} mood={mood} />
+            <LabScene kind={kit.kind} station={shown} air={airKind} flow={flowKind} slots={slots} board={board} spareWeights={kit.kind === 'sand' ? Math.max(0, 2 - used) : 0} dpr={dpr} mood={mood} />
           </Suspense>
         </SceneGuard>
       </div>
@@ -653,7 +723,7 @@ export function LabGame({
                       : ''
                 }
               >
-                {p === 'predict' && exp.hypothesis ? 'Hipotez kur' : PHASE_NAMES[p]}
+                {p === 'predict' && exp.hypothesis ? 'Hipotez kur' : exp.observe && p !== 'predict' && p !== 'design' ? OBSERVE_NAMES[p] : PHASE_NAMES[p]}
               </li>
             ))}
           </ol>
@@ -716,10 +786,14 @@ export function LabGame({
               (exp.right === predicted
                 ? exp.hypothesis
                   ? ' · ölçümler doğruladı ✓'
-                  : ' · ölçümle uyuştu ✓'
+                  : exp.observe
+                    ? ' · gözlemle uyuştu ✓'
+                    : ' · ölçümle uyuştu ✓'
                 : exp.hypothesis
                   ? ' · ölçümler doğrulamadı'
-                  : ' · ölçüm farklı çıktı')}
+                  : exp.observe
+                    ? ' · gözlem farklı çıktı'
+                    : ' · ölçüm farklı çıktı')}
           </p>
         )}
 
@@ -748,7 +822,7 @@ export function LabGame({
               })}
             </div>
             <button type="button" className="start lab-measure-button" data-testid="button-measure" disabled={busy || (!free && measured.includes(chosen))} onClick={measure}>
-              {busy ? 'Ölçülüyor…' : 'Ölç'}
+              {busy ? (observe ? 'Gözleniyor…' : 'Ölçülüyor…') : observe ? 'Gözle' : 'Ölç'}
             </button>
             {!free && kit.kind === 'sand' && <p className="lab-small">Her ek ağırlık {EXTRA_WEIGHT / 10} kg, yani {EXTRA_WEIGHT} N.</p>}
           </div>
@@ -757,7 +831,7 @@ export function LabGame({
         {exp && (phase === 'conclude' || phase === 'solved') && (
           <div className="lab-conclude">
             <p className="lab-question">{exp.conclude}</p>
-            <div className="lab-choices" role="group" aria-label="Sonuç">
+            <div className="lab-choices" role="group" aria-label={exp.observe ? 'Açıklama' : 'Sonuç'}>
               {exp.conclusions.map((c, i) => {
                 const isWrong = wrong.includes(i);
                 const isRight = solved && c.ok;
@@ -782,13 +856,15 @@ export function LabGame({
             )}
             {solved && (
               <p className="lab-feedback is-right" data-testid="lab-feedback">
-                {LAB_NOTES.right}
+                {exp.observe ? FLOW_NOTES.right : LAB_NOTES.right}
               </p>
             )}
           </div>
         )}
 
-        {kit.kind === 'arch' ? (
+        {kit.kind === 'flow' ? (
+          <FlowNotebook rows={rows as LabRow<FlowSetup>[]} measured={measured} />
+        ) : kit.kind === 'arch' ? (
           <ArchNotebook rows={rows as LabRow<ArchSetup>[]} measured={measured} />
         ) : kit.kind === 'buoy' ? (
           <BuoyNotebook rows={rows as LabRow<BuoySetup>[]} measured={measured} />
